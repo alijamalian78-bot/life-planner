@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from '_macros.html' import task_item, quick_add with context %}
+{% macro chip(t, c) -%}
+{% set col = PRIORITIES.get(t.priority, PRIORITIES[3]).color %}
+<a class="chip{{ ' done' if t.status == 'completed' }}{{ ' conflict' if t.id in c.conflictIds }}" draggable="true" data-task="{{ t.id }}" style="--c: {{ t.category_color or col }}; --p: {{ col }}" href="{{ url('tasks/' ~ t.id ~ '/edit') }}" title="{{ t.title }}{{ ' · ' ~ t.category_name if t.category_name }}"><b>{{ clock(t.start_time, prefs.time_format) ~ ' ' if t.start_time }}</b>{{ t.title }}</a>
+{%- endmacro %}
+{% block content %}
+{% set view = c.view %}
+<div class="page-head row">
+  <div><h1>تقویم</h1><p>وظیفه‌ها را بکش و روی روز دیگر رها کن تا جابه‌جا شوند.</p></div>
+  <div class="seg" role="tablist">
+    {% for k, l in [('day','روزانه'),('week','هفتگی'),('month','ماهانه')] %}<a class="{{ 'active' if view == k }}" href="{{ url('calendar', view=k, date=c.date) }}">{{ l }}</a>{% endfor %}
+  </div>
+</div>
+<section class="card" id="calendar" data-csrf="{{ csrf_token() }}" data-move-url="{{ url('tasks/__ID__/move') }}">
+  <div class="cal-head">
+    <a class="btn" href="{{ url('calendar', view=view, date=c.next) }}" title="بعدی">‹ بعدی</a>
+    <h2>{{ c.title }}</h2>
+    <a class="btn" href="{{ url('calendar', view=view, date=c.prev) }}" title="قبلی">قبلی ›</a>
+  </div>
+  {% if not c.isCurrent %}<p class="center"><a href="{{ url('calendar', view=view, date=c.today) }}">برگشت به امروز</a></p>{% endif %}
+  {{ quick_add([], '') }}
+  <p class="hint">روی «+» هر روز بزن تا تاریخ آن در فرم بالا پر شود. نوار قرمز یعنی تداخل زمانی.</p>
+  {% if c.conflicts %}
+    <div class="flash error">{{ icon('alert', 16) }} {{ fa(c.conflicts|length) }} تداخل زمانی در این بازه:
+      {% for a, b in c.conflicts[:3] %}«{{ a.title }}» و «{{ b.title }}» ({{ jdate(a.due_date) }}) {% endfor %}
+    </div>
+  {% endif %}
+  {% if view == 'month' %}
+    <div class="cal">
+      <div class="cal-row cal-days">{% for w in WEEKDAYS %}<div>{{ w }}</div>{% endfor %}</div>
+      {% for week in c.weeks %}
+      <div class="cal-row">
+        {% for cell in week %}
+          {% if cell %}
+          <div class="cell {{ 'today' if cell.today }}" data-date="{{ cell.iso }}">
+            <div class="cell-top"><span class="dnum">{{ fa(cell.j) }}</span><span class="gnum">{{ cell.g }}</span>
+              <button type="button" class="add-day" data-date="{{ cell.jdate }}" title="افزودن وظیفه" aria-label="افزودن وظیفه در این روز">+</button></div>
+            {% for t in cell.tasks %}{{ chip(t, c) }}{% endfor %}
+          </div>
+          {% else %}<div class="cell empty-cell"></div>{% endif %}
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+  {% elif view == 'week' %}
+    <div class="week">
+      {% for d in c.days %}
+        <div class="wday {{ 'today' if d.today }}" data-date="{{ d.iso }}">
+          <div class="wday-head"><b>{{ d.weekday }}</b><span>{{ fa(d.j) }} {{ d.monthName }}</span>
+            <button type="button" class="add-day" data-date="{{ d.jdate }}" aria-label="افزودن وظیفه در این روز">+</button></div>
+          {% for t in d.tasks %}{{ chip(t, c) }}{% endfor %}
+          {% if not d.tasks %}<span class="muted small">—</span>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    {% set d = c.days[0] %}
+    <div class="dayview" data-date="{{ d.iso }}">
+      {% if d.tasks %}<ul class="tasks">{% for t in d.tasks|sort(attribute='priority')|sort(attribute='start_time') %}{{ task_item(t, c.today, conflict=(t.id in c.conflictIds)) }}{% endfor %}</ul>
+      {% else %}<p class="empty">برای این روز وظیفه‌ای ثبت نشده است.</p>{% endif %}
+    </div>
+  {% endif %}
+</section>
+{% if c.overdue %}
+<section class="card danger-soft"><h2>{{ icon('alert', 18) }} عقب‌افتاده‌ها</h2>
+  <ul class="tasks">{% for t in c.overdue %}{{ task_item(t, c.today, show_today_btn=true) }}{% endfor %}</ul></section>
+{% endif %}
+{% endblock %}

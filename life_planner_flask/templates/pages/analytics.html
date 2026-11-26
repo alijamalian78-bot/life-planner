@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% macro delta(d) -%}
+{% if d is none %}<span class="delta up">جدید</span>{% elif d == 0 %}<span class="delta">بدون تغییر</span>{% else %}<span class="delta {{ 'up' if d > 0 else 'down' }}">{{ '▲ ' if d > 0 else '▼ ' }}{{ fa(d|abs) }}٪</span>{% endif %}
+{%- endmacro %}
+{% block content %}
+{% set segments = [] %}
+{% for k, n in r.status.items() %}{% set _ = segments.append({'label': STATUSES[k].label, 'value': n, 'color': STATUSES[k].color}) %}{% endfor %}
+{% set cw = r.cmpWeek %}{% set cm = r.cmpMonth %}
+<div class="page-head"><h1>گزارش‌ها و تحلیل عملکرد</h1><p>همه‌ی اعداد از داده‌های خودت در پایگاه‌داده محاسبه می‌شود.</p></div>
+<section class="stat-grid">
+  <div class="stat glass ok"><b>{{ fa(r.completed) }}</b><span>انجام‌شده</span></div>
+  <div class="stat glass"><b>{{ fa(r.open) }}</b><span>انجام‌نشده</span></div>
+  <div class="stat glass"><b>{{ fa(r.pct) }}٪</b><span>درصد تکمیل</span></div>
+  <div class="stat glass"><b>{{ duration(r.minutesTotal) or '—' }}</b><span>زمان صرف‌شده</span></div>
+</section>
+<div class="two-col">
+  <section class="card"><h2>وضعیت وظایف</h2>
+    <div class="donut-wrap">{{ chart_donut(segments, fa(r.pct) ~ '٪', 'تکمیل') }}
+      <ul class="legend-list">{% for s in segments %}<li><i style="background: {{ s.color }}"></i>{{ s.label }} <b>{{ fa(s.value) }}</b></li>{% endfor %}</ul></div>
+  </section>
+  <section class="card"><h2>مقایسه‌ی بازه‌ها</h2>
+    <table class="table compare"><thead><tr><th></th><th>این</th><th>قبلی</th><th>تغییر</th></tr></thead><tbody>
+      <tr><td>تکمیل هفته</td><td>{{ fa(cw.done) }}</td><td>{{ fa(cw.prevDone) }}</td><td>{{ delta(cw.doneDelta) }}</td></tr>
+      <tr><td>زمان هفته</td><td>{{ duration(cw.minutes) or '—' }}</td><td>{{ duration(cw.prevMinutes) or '—' }}</td><td>{{ delta(cw.minutesDelta) }}</td></tr>
+      <tr><td>تکمیل ماه</td><td>{{ fa(cm.done) }}</td><td>{{ fa(cm.prevDone) }}</td><td>{{ delta(cm.doneDelta) }}</td></tr>
+      <tr><td>زمان ماه</td><td>{{ duration(cm.minutes) or '—' }}</td><td>{{ duration(cm.prevMinutes) or '—' }}</td><td>{{ delta(cm.minutesDelta) }}</td></tr>
+    </tbody></table>
+    <p class="muted small">عقب‌افتاده: <b>{{ fa(r.overdue) }}</b> · لغوشده: <b>{{ fa(r.cancelled) }}</b>{% if r.habitAvg is not none %} · میانگین پایبندی عادت‌ها: <b>{{ fa(r.habitAvg) }}٪</b>{% endif %}</p>
+  </section>
+</div>
+<section class="card"><h2>عملکرد روزانه (۱۴ روز اخیر)</h2>
+  <div class="legend-inline"><span><i style="background: var(--blue)"></i>تکمیل‌شده</span><span><i style="background: var(--muted)"></i>ساخته‌شده</span></div>
+  {{ chart_bars(r.daily|map(attribute='label')|list, [{'name': 'تکمیل‌شده', 'values': r.daily|map(attribute='done')|list, 'color': 'var(--blue)'}, {'name': 'ساخته‌شده', 'values': r.daily|map(attribute='created')|list, 'color': 'var(--muted)'}], ' وظیفه') }}
+</section>
+<div class="two-col">
+  <section class="card"><h2>عملکرد هفتگی (۸ هفته)</h2>
+    {{ chart_bars(r.weekly|map(attribute='label')|list, [{'name': 'تکمیل‌شده', 'values': r.weekly|map(attribute='done')|list, 'color': 'var(--cyan)'}], ' وظیفه') }}</section>
+  <section class="card"><h2>عملکرد ماهانه (۶ ماه)</h2>
+    {{ chart_line(r.monthly|map(attribute='label')|list, r.monthly|map(attribute='done')|list, 'var(--accent)', ' وظیفه') }}</section>
+</div>
+<div class="two-col">
+  <section class="card"><h2>دسته‌بندی‌ها {% if r.topCategory %}<small class="muted">پرکاربردترین: {{ r.topCategory.icon }} {{ r.topCategory.name }}</small>{% endif %}</h2>
+    {% if r.breakdown %}{% set mx = r.breakdown|map(attribute='total')|max %}
+      <ul class="rank-list">{% for b in r.breakdown %}
+        <li style="--c: {{ b.color }}"><span>{{ b.icon }} {{ b.name }}</span><div class="bar"><i style="width: {{ (b.total * 100 // mx) if mx else 0 }}%"></i></div>
+          <small class="muted">{{ fa(b.done or 0) }}/{{ fa(b.total) }}{% if b.minutes %} · {{ duration(b.minutes) }}{% endif %}</small></li>{% endfor %}</ul>
+    {% else %}<p class="empty">هنوز وظیفه‌ای نیست.</p>{% endif %}
+  </section>
+  <section class="card"><h2>پیشرفت عادت‌ها</h2>
+    {% if r.habits %}<ul class="rank-list">{% for h in r.habits %}
+      <li style="--c: {{ h.color }}"><span>{{ h.icon }} {{ h.name }}</span><div class="bar"><i style="width: {{ h.adherence }}%"></i></div><small class="muted">{{ fa(h.adherence) }}٪ · 🔥 {{ fa(h.streak) }}</small></li>{% endfor %}</ul>
+    {% else %}<p class="empty">عادتی ثبت نشده. <a href="{{ url('habits') }}">ساخت عادت</a></p>{% endif %}
+  </section>
+</div>
+{% endblock %}

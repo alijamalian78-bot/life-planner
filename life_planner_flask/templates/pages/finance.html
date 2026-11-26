@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from '_macros.html' import post_form with context %}
+{% block content %}
+{% set expense_cats = f.categories|selectattr('type', 'equalto', 'expense')|list %}
+{% set total_exp = [1, f.expense]|max %}
+{% set keep = {'m': f.month, 'type': type or none} %}
+<div class="page-head row">
+  <div><h1>مدیریت مالی</h1><p>درآمد، هزینه و بودجه‌ی ماهانه؛ فقط برای حساب خودت.</p></div>
+  <div class="month-nav"><a class="btn" href="{{ url('finance', m=f.next) }}">‹</a><b>{{ f.monthName }} {{ fa(f.year) }}</b><a class="btn" href="{{ url('finance', m=f.prev) }}">›</a></div>
+</div>
+<section class="stat-grid">
+  <div class="stat glass ok"><b class="sm">{{ money(f.income) }}</b><span>درآمد این ماه</span></div>
+  <div class="stat glass bad"><b class="sm">{{ money(f.expense) }}</b><span>هزینه‌ی این ماه</span></div>
+  <div class="stat glass"><b class="sm {{ 'neg' if f.net < 0 }}">{{ '−' if f.net < 0 }}{{ money(f.net|abs) }}</b><span>تراز ماه</span></div>
+  <div class="stat glass"><b class="sm {{ 'neg' if f.balance < 0 }}">{{ '−' if f.balance < 0 }}{{ money(f.balance|abs) }}</b><span>موجودی محاسباتی (کل)</span></div>
+</section>
+<section class="card"><h2>ثبت تراکنش</h2>
+  <form method="post" action="{{ url('finance/transactions') }}" class="task-form tx-form">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ current_uri() }}">
+    <select name="type" aria-label="نوع" data-tx-type><option value="expense">هزینه</option><option value="income">درآمد</option></select>
+    <input name="amount" class="amount" placeholder="مبلغ (تومان)" inputmode="numeric" dir="ltr" required autocomplete="off">
+    <select name="category_id" aria-label="دسته" data-tx-cat><option value="">بدون دسته</option>
+      {% for c in f.categories %}<option value="{{ c.id }}" data-type="{{ c.type }}">{{ c.name }}</option>{% endfor %}</select>
+    <input name="date" value="{{ jdate(today()) }}" placeholder="تاریخ" inputmode="numeric" dir="ltr" aria-label="تاریخ" autocomplete="off">
+    <input name="note" class="grow" placeholder="توضیح (اختیاری)" maxlength="200">
+    <button class="btn primary">{{ icon('plus', 16) }} ثبت</button>
+  </form>
+</section>
+<div class="two-col">
+  <section class="card"><h2>هزینه‌ها بر اساس دسته</h2>
+    {% if f.byCategory %}
+      <div class="donut-wrap">{% set segs = [] %}{% for c in f.byCategory %}{% set _ = segs.append({'label': c.name, 'value': c.total, 'color': c.color}) %}{% endfor %}{{ chart_donut(segs, fa(f.byCategory|length), 'دسته') }}
+        <ul class="legend-list">{% for c in f.byCategory %}<li><i style="background: {{ c.color }}"></i>{{ c.name }} <b>{{ fa((c.total * 100 / total_exp)|round|int) }}٪</b> <small class="muted">{{ money(c.total) }}</small></li>{% endfor %}</ul></div>
+    {% else %}<p class="empty">هزینه‌ای در این ماه ثبت نشده.</p>{% endif %}
+  </section>
+  <section class="card"><h2>درآمد و هزینه (۶ ماه اخیر)</h2>
+    <div class="legend-inline"><span><i style="background: var(--ok)"></i>درآمد</span><span><i style="background: var(--danger)"></i>هزینه</span></div>
+    {% set inc = [] %}{% set exp = [] %}{% for t in f.trend %}{% set _ = inc.append(t.income // 1000) %}{% set _ = exp.append(t.expense // 1000) %}{% endfor %}
+    {{ chart_bars(f.trend|map(attribute='label')|list, [{'name': 'درآمد', 'values': inc, 'color': 'var(--ok)'}, {'name': 'هزینه', 'values': exp, 'color': 'var(--danger)'}], ' هزار تومان') }}
+    <p class="muted small">واحد نمودار: هزار تومان</p>
+  </section>
+</div>
+<section class="card"><h2>بودجه‌ی این ماه</h2>
+  {% if f.budgets %}<ul class="rank-list budget-list">
+    {% for b in f.budgets %}{% set over = b.pct > 100 %}
+      <li style="--c: {{ '#ff6b81' if over else b.category_color }}"><span>{{ b.category_name }}</span>
+        <div class="bar"><i style="width: {{ [100, b.pct]|min }}%"></i></div>
+        <small class="{{ 'neg' if over else 'muted' }}">{{ money(b.spent) }} از {{ money(b.amount) }} ({{ fa(b.pct) }}٪)</small>
+        {% call post_form('finance/budgets/' ~ b.id ~ '/delete', 'class="inline"') %}<button class="icon-btn" aria-label="حذف بودجه">{{ icon('trash', 15) }}</button>{% endcall %}
+      </li>{% endfor %}</ul>
+  {% else %}<p class="empty">بودجه‌ای برای این ماه تعیین نشده.</p>{% endif %}
+  <form method="post" action="{{ url('finance/budgets') }}" class="inline-form">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ current_uri() }}"><input type="hidden" name="month" value="{{ f.month }}">
+    <select name="category_id" aria-label="دسته‌ی هزینه" required>{% for c in expense_cats %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select>
+    <input name="amount" placeholder="سقف بودجه (تومان)" inputmode="numeric" dir="ltr" required autocomplete="off">
+    <button class="btn">تعیین بودجه</button>
+  </form>
+</section>
+<section class="card">
+  <div class="page-head row tight"><h2>تراکنش‌ها <small class="muted">({{ fa(f.total) }})</small></h2>
+    <div class="seg">
+      <a class="{{ 'active' if not type }}" href="{{ url('finance', m=f.month) }}">همه</a>
+      <a class="{{ 'active' if type == 'income' }}" href="{{ url('finance', m=f.month, type='income') }}">درآمد</a>
+      <a class="{{ 'active' if type == 'expense' }}" href="{{ url('finance', m=f.month, type='expense') }}">هزینه</a></div></div>
+  {% if f.transactions %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>تاریخ</th><th>دسته</th><th>توضیح</th><th>مبلغ</th><th></th></tr></thead>
+      <tbody>{% for t in f.transactions %}<tr>
+        <td>{{ jdate(t.tx_date) }}</td>
+        <td>{% if t.category_name %}<span class="tag" style="--c: {{ t.category_color }}">{{ t.category_name }}</span>{% else %}—{% endif %}</td>
+        <td>{{ t.note }}</td>
+        <td class="{{ 'pos' if t.type == 'income' else 'neg' }}">{{ '+' if t.type == 'income' else '−' }}{{ money(t.amount) }}</td>
+        <td>{% call post_form('finance/transactions/' ~ t.id ~ '/delete', 'class="inline" data-confirm="این تراکنش حذف شود؟"') %}<button class="icon-btn" aria-label="حذف تراکنش">{{ icon('trash', 16) }}</button>{% endcall %}</td>
+      </tr>{% endfor %}</tbody></table></div>
+    {% if f.pages > 1 %}<nav class="pager">
+      {% if f.page > 1 %}<a class="btn small" href="{{ url('finance', page=f.page - 1, **keep) }}">‹ قبلی</a>{% endif %}
+      <span class="muted">صفحه‌ی {{ fa(f.page) }} از {{ fa(f.pages) }}</span>
+      {% if f.page < f.pages %}<a class="btn small" href="{{ url('finance', page=f.page + 1, **keep) }}">بعدی ›</a>{% endif %}</nav>{% endif %}
+  {% else %}<p class="empty">تراکنشی در این ماه ثبت نشده.</p>{% endif %}
+</section>
+<section class="card"><h2>دسته‌بندی‌های مالی</h2>
+  <div class="chips-row">{% for c in f.categories %}
+    <span class="cat-chip" style="--c: {{ c.color }}">{{ c.name }} <small>{{ 'درآمد' if c.type == 'income' else 'هزینه' }}</small>
+      {% call post_form('finance/categories/' ~ c.id ~ '/delete', 'class="inline" data-confirm="این دسته حذف شود؟ تراکنش‌های آن بدون دسته می‌مانند."') %}<button class="icon-btn" aria-label="حذف دسته">×</button>{% endcall %}</span>{% endfor %}</div>
+  <form method="post" action="{{ url('finance/categories') }}" class="inline-form">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ current_uri() }}">
+    <input name="name" placeholder="نام دسته‌ی جدید" maxlength="40" required>
+    <select name="type" aria-label="نوع"><option value="expense">هزینه</option><option value="income">درآمد</option></select>
+    <select name="color" aria-label="رنگ">{% for col in COLORS %}<option value="{{ col }}" style="background: {{ col }}">{{ col }}</option>{% endfor %}</select>
+    <button class="btn">افزودن دسته</button>
+  </form>
+</section>
+{% endblock %}

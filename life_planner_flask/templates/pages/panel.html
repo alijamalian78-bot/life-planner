@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><h1>سلام، {{ user.full_name or user.username }}</h1><p>این پنل فقط اطلاعات و سوابق حساب خودت را نشان می‌دهد.</p></div>
+<section class="stat-grid">
+  <div class="stat glass"><b>{{ fa(p.projectCount) }}</b><span>پروژه</span></div>
+  <div class="stat glass"><b>{{ fa(p.open) }}</b><span>وظیفه‌ی باز</span></div>
+  <div class="stat glass ok"><b>{{ fa(p.done) }}</b><span>تکمیل‌شده</span></div>
+  <div class="stat glass"><b>{{ fa(p.pct) }}٪</b><span>درصد پیشرفت کل</span></div>
+</section>
+<div class="two-col">
+  <section class="card">
+    <h2>اطلاعات حساب</h2>
+    <dl class="info-list">
+      <dt>نام کاربری</dt><dd dir="ltr">{{ user.username }}</dd>
+      <dt>ایمیل</dt><dd dir="ltr">{{ user.email }}</dd>
+      <dt>نام نمایشی</dt><dd>{{ user.full_name or '—' }}</dd>
+      <dt>عضویت از</dt><dd>{{ jdatetime(user.created_at) }}</dd>
+      <dt>ورود قبلی</dt><dd>{{ jdatetime(p.previousLogin.created_at) if p.previousLogin else 'این اولین ورود توست' }}</dd>
+    </dl>
+    <div class="actions"><a class="btn" href="{{ url('profile') }}">ویرایش پروفایل و رمز عبور</a> <a class="btn" href="{{ url('settings') }}">تنظیمات</a></div>
+  </section>
+  <section class="card">
+    <h2>وضعیت وظایف</h2>
+    <ul class="kind-stats">
+      {% for k, x in STATUSES.items() %}<li style="--c: {{ x.color }}"><i></i><span>{{ x.label }}</span><b>{{ fa(p.status.get(k, 0)) }}</b></li>{% endfor %}
+    </ul>
+    <p class="muted small">{{ fa(p.dueToday) }} وظیفه برای امروز یا قبل‌تر باز است{% if p.overdue %} ({{ fa(p.overdue) }} عقب‌افتاده){% endif %}. <a href="/">رفتن به داشبورد</a></p>
+  </section>
+</div>
+<section class="card">
+  <h2>سوابق فعالیت</h2>
+  {% if p.activity %}
+  <ul class="activity">
+    {% for a in p.activity %}
+      <li class="{{ 'warn' if a.action == 'login_failed' }}">
+        <span class="a-label">{{ ACTIVITY_LABELS.get(a.action, a.action) }}</span>
+        <span class="a-detail">{{ a.detail }}</span>
+        {% if a.action in ['login', 'login_failed'] and a.ip %}<span class="a-ip" dir="ltr">{{ a.ip }}</span>{% endif %}
+        <time class="a-time">{{ jdatetime(a.created_at) }}</time>
+      </li>
+    {% endfor %}
+  </ul>
+  {% if not showAll and p.activityTotal > 20 %}<p class="center"><a href="{{ url('panel', all=1) }}">نمایش بیشتر ({{ fa([p.activityTotal, 200]|min) }} مورد)</a></p>
+  {% elif showAll %}<p class="center"><a href="{{ url('panel') }}">نمایش کمتر</a></p>{% endif %}
+  {% else %}<p class="empty">هنوز فعالیتی ثبت نشده.</p>{% endif %}
+</section>
+{% endblock %}

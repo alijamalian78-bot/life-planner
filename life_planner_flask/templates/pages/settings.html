@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from '_macros.html' import post_form %}
+{% block content %}
+<div class="page-head"><h1>تنظیمات</h1><p>ظاهر، زمان، اعلان‌ها و تصویر پروفایل.</p></div>
+{% for m in errors %}<div class="flash error">{{ m }}</div>{% endfor %}
+<section class="card">
+  <h2>تصویر پروفایل</h2>
+  <div class="avatar-row">
+    {% if user.avatar %}<img class="avatar big img" src="{{ url('avatar') }}?v={{ user.avatar }}" alt="تصویر پروفایل">
+    {% else %}<span class="avatar big">{{ (user.full_name or user.username)[:1]|upper }}</span>{% endif %}
+    <form method="post" action="{{ url('settings/avatar') }}" enctype="multipart/form-data" class="stack">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <input type="file" name="avatar" accept="image/png,image/jpeg,image/webp" required>
+      <small class="muted">JPG، PNG یا WebP؛ حداکثر ۲ مگابایت. محتوای فایل بررسی و با نام تصادفی ذخیره می‌شود.</small>
+      <div><button class="btn primary">بارگذاری</button></div>
+    </form>
+    {% if user.avatar %}{% call post_form('settings/avatar/delete', 'class="inline"') %}<button class="btn danger">حذف تصویر</button>{% endcall %}{% endif %}
+  </div>
+</section>
+<section class="card" id="accent-card" data-accent-ui data-base="/">
+  <h2>رنگ آبی سایت</h2>
+  <p class="muted">همه‌ی بخش‌های آبی با این رنگ عوض می‌شوند و بخش‌های مشکی ثابت می‌مانند. رنگ را با قطره‌چکان بردارید (در مرورگرهایی که پشتیبانی می‌کنند) یا دستی انتخاب کنید. این انتخاب فقط روی همین دستگاه ذخیره می‌شود.</p>
+  <div class="accent-row">
+    <button type="button" class="btn" data-accent-eyedropper hidden>🎯 برداشتن رنگ از صفحه</button>
+    <label class="accent-pick">انتخاب دستی <input type="color" data-accent-input value="#2f7bff" aria-label="رنگ آبی سایت"></label>
+    <button type="button" class="btn" data-accent-auto>خودکار (رنگ سیستم)</button>
+  </div>
+  <p class="hint" data-accent-msg role="status"></p>
+</section>
+<form method="post" action="{{ url('settings') }}" class="card form-grid" id="notify">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <h2 class="span-2">ظاهر و زمان</h2>
+  <label class="field">حالت نمایش
+    <select name="theme"><option value="dark" {{ 'selected' if prefs.theme == 'dark' }}>تاریک (آبی و مشکی)</option><option value="light" {{ 'selected' if prefs.theme == 'light' }}>روشن</option></select>
+  </label>
+  <label class="field">منطقه‌ی زمانی
+    <select name="timezone">{% for z in zones %}<option value="{{ z }}" {{ 'selected' if z == currentZone }}>{{ z }}</option>{% endfor %}</select>
+  </label>
+  <label class="field">قالب ساعت
+    <select name="time_format"><option value="24" {{ 'selected' if prefs.time_format == '24' }}>۲۴ ساعته (۱۴:۳۰)</option><option value="12" {{ 'selected' if prefs.time_format == '12' }}>۱۲ ساعته (۲:۳۰ ب.ظ)</option></select>
+  </label>
+  <div class="field"><span>زبان و تاریخ</span><small class="muted">فارسی (راست‌به‌چپ) با تقویم شمسی</small></div>
+  <h2 class="span-2">اعلان‌ها</h2>
+  <label class="check-row span-2"><input type="checkbox" name="notify_inapp" value="1" {{ 'checked' if prefs.notify_inapp == '1' }}> یادآوری وظایف دارای «یادآوری» (ساخت اعلان)</label>
+  <label class="check-row span-2"><input type="checkbox" name="notify_overdue" value="1" {{ 'checked' if prefs.notify_overdue == '1' }}> یادآوری وظایف عقب‌افتاده</label>
+  <label class="check-row span-2"><input type="checkbox" name="notify_habits" value="1" {{ 'checked' if prefs.notify_habits == '1' }}> یادآوری عادت‌ها (در ساعتی که برای هر عادت تعیین کرده‌ای)</label>
+  <label class="check-row span-2"><input type="checkbox" name="notify_browser" value="1" {{ 'checked' if prefs.notify_browser == '1' }}> نمایش اعلان‌ها به‌صورت اعلان سیستم (دسکتاپ / اندروید)</label>
+  <label class="field span-2">زمان پیش‌فرض یادآوری وظایف جدید
+    <select name="default_remind"><option value="">بدون یادآوری</option>
+      {% for m, label in REMINDERS.items() %}<option value="{{ m }}" {{ 'selected' if prefs.default_remind == m|string }}>{{ label }}</option>{% endfor %}</select>
+  </label>
+  <div class="actions span-2"><button class="btn primary big">ذخیره‌ی تنظیمات</button></div>
+</form>
+<section class="card">
+  <h2>حساب و امنیت</h2>
+  <p class="actions"><a class="btn" href="{{ url('profile') }}">ویرایش اطلاعات، رمز عبور و حذف حساب</a> <a class="btn" href="{{ url('categories') }}">مدیریت دسته‌بندی‌ها</a> <a class="btn" href="{{ url('panel') }}">پنل و سوابق فعالیت</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,5 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- a simple lightning bolt, matching the in-app logo -->
+    <path android:fillColor="#FFFFFF" android:pathData="M58,26 L36,58 L51,58 L46,82 L72,48 L56,48 Z" />
+</vector>

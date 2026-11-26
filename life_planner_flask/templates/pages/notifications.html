@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from '_macros.html' import post_form %}
+{% block content %}
+{% set kinds = {'task': ('⏰', 'وظیفه'), 'overdue': ('⚠️', 'عقب‌افتاده'), 'habit': ('🔁', 'عادت'), 'info': ('ℹ️', 'اطلاع')} %}
+<div class="page-head row">
+  <div><h1>یادآوری‌ها</h1><p>فهرست یادآوری‌ها؛ هر یادآوری فقط یک بار ساخته می‌شود و به‌صورت اعلان سیستم نمایش داده می‌شود.</p></div>
+  <div class="row-actions">
+    {% call post_form('notifications/read-all', 'class="inline"') %}<button class="btn">همه را خوانده‌شده کن</button>{% endcall %}
+    {% call post_form('notifications/clear', 'class="inline"') %}<button class="btn">پاک کردن خوانده‌شده‌ها</button>{% endcall %}
+    <a class="btn" href="{{ url('settings') }}#notify">{{ icon('settings', 16) }} تنظیم اعلان‌ها</a>
+  </div>
+</div>
+<section class="card">
+  {% if items %}
+  <ul class="notes">
+    {% for n in items %}{% set k = kinds.get(n.kind, kinds['info']) %}
+      <li class="note {{ 'read' if n.read_at else 'unread' }}">
+        <span class="note-ico">{{ k[0] }}</span>
+        <a class="note-body" href="{{ url('notifications/' ~ n.id ~ '/open') }}">
+          <b>{{ n.title }}</b>{% if n.body %}<span>{{ n.body }}</span>{% endif %}
+          <small class="muted">{{ k[1] }} · {{ jdatetime(n.created_at) }}</small>
+        </a>
+        {% if not n.read_at %}<span class="dot-new" title="خوانده‌نشده"></span>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="empty">اعلانی نداری. وقتی وظیفه‌ای با یادآوری نزدیک شود یا عقب بیفتد، اینجا می‌بینی.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>اعلان سیستم</h2>
+  <p class="muted">یادآوری‌ها به‌صورت اعلان سیستم‌عامل نمایش داده می‌شوند و داخل صفحه‌ی برنامه چیزی پدیدار نمی‌شود. تا وقتی برنامه باز است هر ۶۰ ثانیه بررسی می‌شود.</p>
+  <p><button type="button" class="btn" data-enable-browser-notify>فعال‌سازی اعلان</button> <button type="button" class="btn" data-test-browser-notify>ارسال اعلان آزمایشی</button> <span class="muted small" data-notify-state></span></p>
+</section>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from '_macros.html' import password_input %}
+{% block content %}
+<div class="auth"><section class="card auth-card">
+  <h1>ورود به حساب</h1>
+  <p class="muted">برای دیدن کارها و پروژه‌هایت وارد شو.</p>
+  {% for msg in errors %}<div class="flash error">{{ msg }}</div>{% endfor %}
+  <form method="post" action="{{ url('login') }}" class="stack">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label class="field">نام کاربری یا ایمیل
+      <input name="login" value="{{ login }}" dir="ltr" maxlength="254" required autocomplete="username" autofocus>
+    </label>
+    <div class="field"><label for="password">رمز عبور</label>{{ password_input('password', 'password', 'current-password', maxlength=1024) }}</div>
+    <button class="btn primary big block">ورود</button>
+  </form>
+  <p class="auth-alt">حساب نداری؟ <a href="{{ url('register') }}">ثبت‌نام کن</a></p>
+</section></div>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from '_macros.html' import post_form, task_item, quick_add with context %}
+{% block content %}
+{% set tf = prefs.time_format %}
+<section class="hero glass">
+  <div class="hero-text">
+    <p class="eyebrow">{{ d.weekday }} · <span id="clock" data-fmt="{{ tf }}" data-tz="{{ tz }}"></span></p>
+    <h1>{{ d.greeting }}، {{ d.name }}</h1>
+    <p class="lead">{{ fa(d.jd) }} {{ d.monthName }} {{ fa(d.jy) }} —
+      {% if d.total == 0 %}برای امروز وظیفه‌ای ثبت نشده است.
+      {% elif d.pct == 100 %}همه‌ی وظایف امروز انجام شد. عالی بودی!
+      {% elif d.remaining > 0 %}{{ fa(d.remaining) }} وظیفه برای امروز باقی مانده{% if d.planMinutes %} (حدود {{ duration(d.planMinutes) }}){% endif %}.{% endif %}
+    </p>
+  </div>
+  <div class="ring" style="--p: {{ d.pct }}" role="img" aria-label="پیشرفت امروز {{ fa(d.pct) }} درصد">
+    <span class="ring-num">{{ fa(d.pct) }}٪</span><small>پیشرفت امروز</small>
+  </div>
+</section>
+
+<section class="stat-grid">
+  <div class="stat glass"><b>{{ fa(d.total) }}</b><span>وظایف امروز</span></div>
+  <div class="stat glass ok"><b>{{ fa(d.done) }}</b><span>تکمیل‌شده</span></div>
+  <div class="stat glass"><b>{{ fa(d.remaining) }}</b><span>باقی‌مانده</span></div>
+  <div class="stat glass {{ 'bad' if d.overdueCount }}"><b>{{ fa(d.overdueCount) }}</b><span>عقب‌افتاده</span></div>
+</section>
+
+<section class="card">{{ quick_add(d.categories, jdate(d.today)) }}</section>
+
+<div class="two-col wide-left">
+  <section class="card">
+    <h2>{{ icon('calendar', 18) }} برنامه‌ی امروز</h2>
+    {% if d.plan %}
+      <ul class="tasks">{% for t in d.plan %}{{ task_item(t, d.today, conflict=(t.id in d.conflictIds)) }}{% endfor %}</ul>
+      {% if d.conflictIds %}<p class="hint warn">{{ icon('alert', 14) }} بعضی وظایف امروز هم‌زمان هستند. <a href="{{ url('assistant') }}">دستیار</a> می‌تواند زمان‌بندی را پیشنهاد دهد.</p>{% endif %}
+    {% else %}
+      <p class="empty">برای امروز برنامه‌ای نداری. یک وظیفه اضافه کن یا از «بعدی‌ها» کاری را جلو بیاور.</p>
+    {% endif %}
+  </section>
+
+  <div class="stack-col">
+    <section class="card">
+      <h2>{{ icon('habit', 18) }} عادت‌های امروز</h2>
+      {% if d.habits %}
+        <ul class="habit-mini">
+          {% for h in d.habits %}
+            <li style="--c: {{ h.color }}">
+              {% call post_form('habits/' ~ h.id ~ '/toggle') %}<input type="hidden" name="date" value="{{ d.today }}"><button class="check {{ 'on' if h.done_today }}" aria-label="ثبت انجام">{% if h.done_today %}{{ icon('check', 16) }}{% endif %}</button>{% endcall %}
+              <span>{{ h.icon }} {{ h.name }}</span>
+              <small class="muted">{% if h.streak %}🔥 {{ fa(h.streak) }} {{ h.streak_unit }}{% endif %}</small>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}<p class="empty">عادتی برای امروز نیست. <a href="{{ url('habits') }}">ساخت عادت</a></p>{% endif %}
+    </section>
+    <section class="card">
+      <h2>تکمیل‌شده در ۷ روز اخیر</h2>
+      {{ chart_bars(d.chart|map(attribute='label')|list, [{'name': 'تکمیل‌شده', 'values': d.chart|map(attribute='value')|list, 'color': 'var(--blue)'}], ' وظیفه', 170) }}
+    </section>
+  </div>
+</div>
+
+<div class="two-col">
+  <section class="card">
+    <h2>{{ icon('alert', 18) }} وظایف مهم (P1 و P2)</h2>
+    {% if d.important %}<ul class="tasks">{% for t in d.important %}{{ task_item(t, d.today) }}{% endfor %}</ul>
+    {% else %}<p class="empty">وظیفه‌ی مهم بازی نداری.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>{{ icon('clock', 18) }} فعالیت‌های بعدی</h2>
+    {% if d.upcoming %}<ul class="tasks">{% for t in d.upcoming %}{{ task_item(t, d.today, show_today_btn=true) }}{% endfor %}</ul>
+    {% else %}<p class="empty">وظیفه‌ی آینده‌ای ثبت نشده.</p>{% endif %}
+  </section>
+</div>
+
+{% if d.overdue %}
+<section class="card danger-soft">
+  <h2>{{ icon('alert', 18) }} عقب‌افتاده‌ها <small class="muted">({{ fa(d.overdueCount) }})</small></h2>
+  <ul class="tasks">{% for t in d.overdue %}{{ task_item(t, d.today, show_today_btn=true) }}{% endfor %}</ul>
+  <p><a href="{{ url('tasks', overdue=1) }}">دیدن همه‌ی عقب‌افتاده‌ها</a></p>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>دسته‌بندی‌ها</h2>
+  <div class="chips-row">
+    {% for c in d.categories %}<a class="cat-chip" style="--c: {{ c.color }}" href="{{ url('tasks', category=c.id) }}">{{ c.icon }} {{ c.name }} <b>{{ fa(c.task_count - c.done_count) }}</b></a>{% endfor %}
+  </div>
+</section>
+{% endblock %}

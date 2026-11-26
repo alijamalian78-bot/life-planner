@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from '_macros.html' import password_input %}
+{% block content %}
+<div class="page-head"><a class="back" href="{{ url('panel') }}">‹ پنل کاربری</a><h1>پروفایل و امنیت</h1></div>
+<section class="card">
+  <h2>اطلاعات پروفایل</h2>
+  {% for m in errors.profile %}<div class="flash error">{{ m }}</div>{% endfor %}
+  <form method="post" action="{{ url('profile') }}" class="stack narrow">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label class="field">نام کاربری <input name="username" value="{{ v.username }}" dir="ltr" minlength="3" maxlength="30" required autocomplete="username"></label>
+    <label class="field">ایمیل <input name="email" type="email" value="{{ v.email }}" dir="ltr" maxlength="254" required autocomplete="email"></label>
+    <label class="field">نام نمایشی <small>(اختیاری)</small> <input name="full_name" value="{{ v.full_name }}" maxlength="60" autocomplete="name"></label>
+    <div class="field"><label for="p_current">رمز عبور فعلی <small>(فقط هنگام تغییر ایمیل لازم است)</small></label>{{ password_input('current_password', 'p_current', 'current-password', required=false, maxlength=1024) }}</div>
+    <div><button class="btn primary">ذخیره‌ی پروفایل</button></div>
+  </form>
+</section>
+<section class="card">
+  <h2>تغییر رمز عبور</h2>
+  {% for m in errors.password %}<div class="flash error">{{ m }}</div>{% endfor %}
+  <form method="post" action="{{ url('profile/password') }}" class="stack narrow">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="field"><label for="c_current">رمز عبور فعلی</label>{{ password_input('current_password', 'c_current', 'current-password', maxlength=1024) }}</div>
+    <div class="field"><label for="c_new">رمز عبور جدید</label>{{ password_input('new_password', 'c_new', 'new-password', minlength=8, maxlength=maxPw) }}<small>حداقل ۸ نویسه، شامل حرف و عدد.</small></div>
+    <div class="field"><label for="c_new2">تکرار رمز عبور جدید</label>{{ password_input('new_password2', 'c_new2', 'new-password', minlength=8, maxlength=maxPw) }}</div>
+    <div><button class="btn primary">تغییر رمز عبور</button></div>
+  </form>
+</section>
+<section class="card danger-zone">
+  <h2>حذف حساب</h2>
+  <p class="muted">با حذف حساب، همه‌ی پروژه‌ها، کارها و سوابق تو برای همیشه پاک می‌شود و برگشت‌پذیر نیست.</p>
+  {% for m in errors.delete %}<div class="flash error">{{ m }}</div>{% endfor %}
+  <form method="post" action="{{ url('profile/delete') }}" class="stack narrow" data-confirm="حساب و همه‌ی اطلاعاتت برای همیشه حذف شود؟">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="field"><label for="d_current">رمز عبور فعلی</label>{{ password_input('current_password', 'd_current', 'current-password', maxlength=1024) }}</div>
+    <label class="check-row"><input type="checkbox" name="confirm" value="1"> می‌خواهم حسابم را برای همیشه حذف کنم</label>
+    <div><button class="btn danger">حذف حساب</button></div>
+  </form>
+</section>
+{% endblock %}

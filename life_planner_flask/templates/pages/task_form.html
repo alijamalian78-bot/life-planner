@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% macro err(k) %}{% if errors.get(k) %}<small class="field-error">{{ errors[k]|join(' ') }}</small>{% endif %}{% endmacro %}
+{% block content %}
+{% set action = url('tasks/' ~ task.id) if task else url('tasks') %}
+{% set days = v.repeat_days|map('int')|list %}
+<div class="page-head">
+  <a class="back" href="{{ url('tasks') }}">‹ همه‌ی وظایف</a>
+  <h1>{{ 'ویرایش وظیفه' if task else 'وظیفه‌ی جدید' }}</h1>
+</div>
+<form method="post" action="{{ action }}" class="card form-grid" novalidate>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="full" value="1">
+  <label class="field span-2">عنوان
+    <input name="title" value="{{ v.title }}" maxlength="200" required autofocus>{{ err('title') }}
+  </label>
+  <label class="field span-2">توضیحات
+    <textarea name="description" rows="3" maxlength="2000">{{ v.description }}</textarea>
+  </label>
+  <label class="field">دسته‌بندی
+    <select name="category_id"><option value="">بدون دسته</option>
+      {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if v.category_id|string == c.id|string }}>{{ c.icon }} {{ c.name }}</option>{% endfor %}</select>
+  </label>
+  <label class="field">پروژه
+    <select name="project_id"><option value="">بدون پروژه</option>
+      {% for p in projects %}<option value="{{ p.id }}" {{ 'selected' if v.project_id|string == p.id|string }}>{{ p.name }}</option>{% endfor %}</select>
+  </label>
+  <label class="field">اولویت
+    <select name="priority">{% for p, x in PRIORITIES.items() %}<option value="{{ p }}" {{ 'selected' if v.priority|string == p|string }}>{{ x.code }} – {{ x.label }} ({{ x.desc }})</option>{% endfor %}</select>
+  </label>
+  <label class="field">وضعیت
+    <select name="status">{% for k, x in STATUSES.items() %}<option value="{{ k }}" {{ 'selected' if v.status == k }}>{{ x.label }}</option>{% endfor %}</select>
+  </label>
+  <label class="field">تاریخ شروع
+    <input name="start" value="{{ v.start }}" placeholder="۱۴۰۵/۰۸/۱۵" inputmode="numeric" dir="ltr" autocomplete="off">{{ err('start') }}
+  </label>
+  <label class="field">تاریخ سررسید
+    <span class="date-wrap">
+      <input name="due" value="{{ v.due }}" placeholder="۱۴۰۵/۰۸/۱۵" inputmode="numeric" dir="ltr" autocomplete="off">
+      <button type="button" class="mini" data-set="{{ jdate(today()) }}">امروز</button>
+      <button type="button" class="mini" data-set="{{ jdate(add_days(today(), 1)) }}">فردا</button>
+    </span>{{ err('due') }}
+  </label>
+  <label class="field">ساعت شروع
+    <input type="time" name="start_time" value="{{ v.start_time }}" dir="ltr">{{ err('start_time') }}
+  </label>
+  <label class="field">مدت زمان تخمینی (دقیقه)
+    <input name="duration" value="{{ v.duration }}" inputmode="numeric" dir="ltr" placeholder="مثلاً ۶۰" maxlength="4">{{ err('duration') }}
+  </label>
+  <label class="field">میزان پیشرفت: <b data-range-out>{{ fa(v.progress|int) }}</b>٪
+    <input type="range" name="progress" min="0" max="100" step="5" value="{{ v.progress|int }}" data-range>
+  </label>
+  <label class="field">یادآوری
+    <select name="remind_before"><option value="">بدون یادآوری</option>
+      {% for m, label in REMINDERS.items() %}<option value="{{ m }}" {{ 'selected' if v.remind_before|string == m|string }}>{{ label }}</option>{% endfor %}</select>{{ err('remind_before') }}
+  </label>
+  <fieldset class="field span-2 repeat-box">
+    <legend>تکرار وظیفه</legend>
+    <div class="repeat-grid">
+      <select name="repeat_type" data-repeat aria-label="نوع تکرار">
+        {% for k, label in REPEAT_TYPES.items() %}<option value="{{ k }}" {{ 'selected' if v.repeat_type == k }}>{{ label }}</option>{% endfor %}
+      </select>
+      <label class="inline" data-repeat-show="daily weekly monthly yearly interval">هر
+        <input name="repeat_every" value="{{ v.repeat_every }}" inputmode="numeric" dir="ltr" maxlength="3" class="tiny"> (روز / هفته / ماه / سال)
+      </label>
+      <label class="inline" data-repeat-show="daily weekly monthly yearly weekdays interval">تا تاریخ
+        <input name="repeat_until" value="{{ v.repeat_until }}" placeholder="بدون پایان" inputmode="numeric" dir="ltr" autocomplete="off">
+      </label>
+    </div>
+    <div class="weekday-pick" data-repeat-show="weekdays">
+      {% for name in WEEKDAYS %}<label class="chip-check"><input type="checkbox" name="repeat_days" value="{{ loop.index0 }}" {{ 'checked' if loop.index0 in days }}><span>{{ name }}</span></label>{% endfor %}
+    </div>
+    {{ err('repeat_days') }}{{ err('repeat_until') }}
+    <p class="hint">با تکمیل هر نوبت، نوبت بعدی خودکار و بدون رکورد تکراری ساخته می‌شود.</p>
+  </fieldset>
+  <div class="actions span-2">
+    <button class="btn primary big">{{ 'ذخیره‌ی تغییرات' if task else 'افزودن وظیفه' }}</button>
+    <a class="btn big" href="{{ url('tasks') }}">انصراف</a>
+  </div>
+</form>
+{% endblock %}

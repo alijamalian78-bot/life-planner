@@ -47,7 +47,10 @@ jobs:
 
       - name: HTTP suite (149 checks)
         run: |
+          exec > >(tee step.log) 2>&1
+          set -x
           pip install requests
+          go version
           go build -o lifeplanner ./cmd/lifeplanner
           PLANNER_DATA_DIR="$RUNNER_TEMP/data" PORT=5055 ./lifeplanner > server.log 2>&1 &
           SERVER_PID=$!
@@ -63,7 +66,7 @@ jobs:
         if: failure()
         run: |
           mkdir -p /tmp/logs
-          cp -f suite.log server.log /tmp/logs/ 2>/dev/null || echo "no logs" > /tmp/logs/none.txt
+          cp -f suite.log server.log step.log /tmp/logs/ 2>/dev/null || echo "no logs" > /tmp/logs/none.txt
           git config user.name ci && git config user.email ci@example.com
           git checkout --orphan ci-logs
           git rm -rf . >/dev/null 2>&1 || true

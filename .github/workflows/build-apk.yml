@@ -49,10 +49,22 @@ jobs:
         run: |
           pip install requests
           go build -o lifeplanner ./cmd/lifeplanner
-          PLANNER_DATA_DIR="$RUNNER_TEMP/data" PORT=5055 ./lifeplanner &
+          PLANNER_DATA_DIR="$RUNNER_TEMP/data" PORT=5055 ./lifeplanner > server.log 2>&1 &
           sleep 3
-          python tests/http_suite.py http://127.0.0.1:5055
+          set +e
+          python tests/http_suite.py http://127.0.0.1:5055 > suite.log 2>&1
+          rc=$?
           kill %1
+          cat suite.log | tail -40
+          exit $rc
+
+      - name: Publish debug logs
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete debug --yes --cleanup-tag || true
+          gh release create debug suite.log server.log --title "debug logs" --notes "CI logs" || true
 
       - name: Build Go library for Android (AAR)
         run: gomobile bind -target android -androidapi 26 -o android/app/libs/lifeplanner.aar ./mobile

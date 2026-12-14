@@ -50,21 +50,25 @@ jobs:
           pip install requests
           go build -o lifeplanner ./cmd/lifeplanner
           PLANNER_DATA_DIR="$RUNNER_TEMP/data" PORT=5055 ./lifeplanner > server.log 2>&1 &
+          SERVER_PID=$!
           sleep 3
           set +e
           python tests/http_suite.py http://127.0.0.1:5055 > suite.log 2>&1
           rc=$?
-          kill %1
-          cat suite.log | tail -40
+          kill $SERVER_PID
+          tail -40 suite.log
           exit $rc
 
-      - name: Publish debug logs
+      - name: Push logs when the suite fails
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete debug --yes --cleanup-tag || true
-          gh release create debug suite.log server.log --title "debug logs" --notes "CI logs" || true
+          mkdir -p /tmp/logs
+          cp -f suite.log server.log /tmp/logs/ 2>/dev/null || echo "no logs" > /tmp/logs/none.txt
+          git config user.name ci && git config user.email ci@example.com
+          git checkout --orphan ci-logs
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/logs/* .
+          git add -A && git commit -qm "ci logs" && git push -f origin ci-logs
 
       - name: Build Go library for Android (AAR)
         run: gomobile bind -target android -androidapi 26 -o android/app/libs/lifeplanner.aar ./mobile

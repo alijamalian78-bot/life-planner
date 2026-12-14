@@ -1,0 +1,23 @@
+{{define "content"}}
+<div class="auth"><section class="card auth-card">
+  <h1>ساخت حساب</h1>
+  <p class="muted">با نام کاربری، ایمیل و رمز عبور حساب بساز. کارها و پروژه‌هایت فقط برای خودت ذخیره می‌شود.</p>
+  {{range .errors}}<div class="flash error">{{.}}</div>{{end}}
+  <form method="post" action="/register" class="stack" autocomplete="on">
+    <input type="hidden" name="_csrf" value="{{.csrf}}">
+    <label class="field">نام کاربری
+      <input name="username" value="{{.v.username}}" dir="ltr" minlength="3" maxlength="30" required autocomplete="username" autofocus>
+    </label>
+    <label class="field">ایمیل
+      <input name="email" type="email" value="{{.v.email}}" dir="ltr" maxlength="254" required autocomplete="email">
+    </label>
+    <label class="field">نام نمایشی <small>(اختیاری)</small>
+      <input name="full_name" value="{{.v.full_name}}" maxlength="60" autocomplete="name">
+    </label>
+    <div class="field"><label for="password">رمز عبور</label>{{template "password_input" (dict "name" "password" "id" "password" "autocomplete" "new-password" "required" true "minlength" 8 "maxlength" .maxPw)}}<small>حداقل ۸ نویسه، شامل حرف و عدد.</small></div>
+    <div class="field"><label for="password2">تکرار رمز عبور</label>{{template "password_input" (dict "name" "password2" "id" "password2" "autocomplete" "new-password" "required" true "minlength" 8 "maxlength" .maxPw)}}</div>
+    <button class="btn primary big block">ساخت حساب</button>
+  </form>
+  <p class="auth-alt">قبلاً حساب ساخته‌ای؟ <a href="/login">وارد شو</a></p>
+</section></div>
+{{end}}

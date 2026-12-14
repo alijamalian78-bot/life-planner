@@ -1,0 +1,46 @@
+{{define "content"}}{{$p := .p}}
+<div class="page-head"><h1>سلام، {{if .user.full_name}}{{.user.full_name}}{{else}}{{.user.username}}{{end}}</h1><p>این پنل فقط اطلاعات و سوابق حساب خودت را نشان می‌دهد.</p></div>
+<section class="stat-grid">
+  <div class="stat glass"><b>{{fa $p.projectCount}}</b><span>پروژه</span></div>
+  <div class="stat glass"><b>{{fa $p.open}}</b><span>وظیفه‌ی باز</span></div>
+  <div class="stat glass ok"><b>{{fa $p.done}}</b><span>تکمیل‌شده</span></div>
+  <div class="stat glass"><b>{{fa $p.pct}}٪</b><span>درصد پیشرفت کل</span></div>
+</section>
+<div class="two-col">
+  <section class="card">
+    <h2>اطلاعات حساب</h2>
+    <dl class="info-list">
+      <dt>نام کاربری</dt><dd dir="ltr">{{.user.username}}</dd>
+      <dt>ایمیل</dt><dd dir="ltr">{{.user.email}}</dd>
+      <dt>نام نمایشی</dt><dd>{{if .user.full_name}}{{.user.full_name}}{{else}}—{{end}}</dd>
+      <dt>عضویت از</dt><dd>{{jdatetime .user.created_at}}</dd>
+      <dt>ورود قبلی</dt><dd>{{if $p.previousLogin}}{{jdatetime $p.previousLogin.created_at}}{{else}}این اولین ورود توست{{end}}</dd>
+    </dl>
+    <div class="actions"><a class="btn" href="/profile">ویرایش پروفایل و رمز عبور</a> <a class="btn" href="/settings">تنظیمات</a></div>
+  </section>
+  <section class="card">
+    <h2>وضعیت وظایف</h2>
+    <ul class="kind-stats">
+      {{range statuses}}<li style="--c: {{.Color}}"><i></i><span>{{.Label}}</span><b>{{fa (index $p.status .Key)}}</b></li>{{end}}
+    </ul>
+    <p class="muted small">{{fa $p.dueToday}} وظیفه برای امروز یا قبل‌تر باز است{{if $p.overdue}} ({{fa $p.overdue}} عقب‌افتاده){{end}}. <a href="/">رفتن به داشبورد</a></p>
+  </section>
+</div>
+<section class="card">
+  <h2>سوابق فعالیت</h2>
+  {{if $p.activity}}
+  <ul class="activity">
+    {{range $p.activity}}
+      <li class="{{if eq (str .action) "login_failed"}}warn{{end}}">
+        <span class="a-label">{{activityLabel .action}}</span>
+        <span class="a-detail">{{.detail}}</span>
+        {{if and (or (eq (str .action) "login") (eq (str .action) "login_failed")) .ip}}<span class="a-ip" dir="ltr">{{.ip}}</span>{{end}}
+        <time class="a-time">{{jdatetime .created_at}}</time>
+      </li>
+    {{end}}
+  </ul>
+  {{if and (not $.showAll) (gt (int $p.activityTotal) 20)}}<p class="center"><a href="{{url "panel" "all" 1}}">نمایش بیشتر ({{fa (min $p.activityTotal 200)}} مورد)</a></p>
+  {{else if $.showAll}}<p class="center"><a href="/panel">نمایش کمتر</a></p>{{end}}
+  {{else}}<p class="empty">هنوز فعالیتی ثبت نشده.</p>{{end}}
+</section>
+{{end}}

@@ -1,0 +1,64 @@
+{{define "chip"}}{{$t := .t}}{{$r := .root}}{{$col := (prio $t.priority).Color}}{{$cc := $col}}{{if $t.category_color}}{{$cc = $t.category_color}}{{end -}}
+<a class="chip{{if eq (str $t.status) "completed"}} done{{end}}{{if index .cids (str $t.id)}} conflict{{end}}" draggable="true" data-task="{{$t.id}}" style="--c: {{$cc}}; --p: {{$col}}" href="/tasks/{{$t.id}}/edit" title="{{$t.title}}{{if $t.category_name}} · {{$t.category_name}}{{end}}"><b>{{if $t.start_time}}{{clock $t.start_time $r.prefs.time_format}} {{end}}</b>{{$t.title}}</a>{{end}}
+{{define "content"}}{{$c := .c}}{{$view := $c.view}}{{$cids := .cids}}
+<div class="page-head row">
+  <div><h1>تقویم</h1><p>وظیفه‌ها را بکش و روی روز دیگر رها کن تا جابه‌جا شوند.</p></div>
+  <div class="seg" role="tablist">
+    {{range .views}}<a class="{{if eq (index . 0) $view}}active{{end}}" href="{{url "calendar" "view" (index . 0) "date" $c.date}}">{{index . 1}}</a>{{end}}
+  </div>
+</div>
+<section class="card" id="calendar" data-csrf="{{.csrf}}" data-move-url="{{url "tasks/__ID__/move"}}">
+  <div class="cal-head">
+    <a class="btn" href="{{url "calendar" "view" $view "date" $c.next}}" title="بعدی">‹ بعدی</a>
+    <h2>{{$c.title}}</h2>
+    <a class="btn" href="{{url "calendar" "view" $view "date" $c.prev}}" title="قبلی">قبلی ›</a>
+  </div>
+  {{if not $c.isCurrent}}<p class="center"><a href="{{url "calendar" "view" $view "date" $c.today}}">برگشت به امروز</a></p>{{end}}
+  {{template "quick_add" (dict "root" $ "categories" (list) "due" "" "category_id" 0 "project_id" 0)}}
+  <p class="hint">روی «+» هر روز بزن تا تاریخ آن در فرم بالا پر شود. نوار قرمز یعنی تداخل زمانی.</p>
+  {{if .conflictCount}}
+    <div class="flash error">{{icon "alert" 16}} {{fa .conflictCount}} تداخل زمانی در این بازه:
+      {{range .conflictsHead}}«{{(index . 0).title}}» و «{{(index . 1).title}}» ({{jdate (index . 0).due_date}}) {{end}}
+    </div>
+  {{end}}
+  {{if eq $view "month"}}
+    <div class="cal">
+      <div class="cal-row cal-days">{{range weekdays}}<div>{{.}}</div>{{end}}</div>
+      {{range $c.weeks}}
+      <div class="cal-row">
+        {{range .}}
+          {{if .}}
+          <div class="cell {{if .today}}today{{end}}" data-date="{{.iso}}">
+            <div class="cell-top"><span class="dnum">{{fa .j}}</span><span class="gnum">{{.g}}</span>
+              <button type="button" class="add-day" data-date="{{.jdate}}" title="افزودن وظیفه" aria-label="افزودن وظیفه در این روز">+</button></div>
+            {{range .tasks}}{{template "chip" (dict "t" . "root" $ "cids" $cids)}}{{end}}
+          </div>
+          {{else}}<div class="cell empty-cell"></div>{{end}}
+        {{end}}
+      </div>
+      {{end}}
+    </div>
+  {{else if eq $view "week"}}
+    <div class="week">
+      {{range $c.days}}
+        <div class="wday {{if .today}}today{{end}}" data-date="{{.iso}}">
+          <div class="wday-head"><b>{{.weekday}}</b><span>{{fa .j}} {{.monthName}}</span>
+            <button type="button" class="add-day" data-date="{{.jdate}}" aria-label="افزودن وظیفه در این روز">+</button></div>
+          {{range .tasks}}{{template "chip" (dict "t" . "root" $ "cids" $cids)}}{{end}}
+          {{if not .tasks}}<span class="muted small">—</span>{{end}}
+        </div>
+      {{end}}
+    </div>
+  {{else}}
+    {{$d := index $c.days 0}}
+    <div class="dayview" data-date="{{$d.iso}}">
+      {{if .dayTasks}}<ul class="tasks">{{range .dayTasks}}{{template "task_item" (dict "root" $ "t" . "show_today_btn" false "conflict" (index $cids (str .id)) "show_project" true)}}{{end}}</ul>
+      {{else}}<p class="empty">برای این روز وظیفه‌ای ثبت نشده است.</p>{{end}}
+    </div>
+  {{end}}
+</section>
+{{if $c.overdue}}
+<section class="card danger-soft"><h2>{{icon "alert" 18}} عقب‌افتاده‌ها</h2>
+  <ul class="tasks">{{range $c.overdue}}{{template "task_item" (dict "root" $ "t" . "show_today_btn" true "conflict" false "show_project" true)}}{{end}}</ul></section>
+{{end}}
+{{end}}

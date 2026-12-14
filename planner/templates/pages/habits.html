@@ -1,0 +1,55 @@
+{{define "content"}}{{$f := .f}}{{$editing := .editing}}{{$daySet := .daySet}}{{$today := .today_iso}}
+<div class="page-head"><h1>عادت‌ها</h1><p>عادت‌های روزانه یا هفتگی بساز، هر روز ثبت کن و زنجیره‌ات را نگه دار.</p></div>
+<section class="card" id="habit-form">
+  <h2>{{if $editing}}ویرایش عادت{{else}}عادت جدید{{end}}</h2>
+  {{range .errors}}<div class="flash error">{{.}}</div>{{end}}
+  <form method="post" action="{{.action}}" class="form-grid">
+    <input type="hidden" name="_csrf" value="{{.csrf}}">
+    <label class="field span-2">نام عادت <input name="name" value="{{$f.name}}" maxlength="60" required placeholder="مثلاً مطالعه‌ی روزانه"></label>
+    <div class="field">آیکون<div class="pick-row">{{range .habitIcons}}<label class="pick"><input type="radio" name="icon" value="{{.}}" {{if eq . (str $f.icon)}}checked{{end}}><span>{{.}}</span></label>{{end}}</div></div>
+    <div class="field">رنگ<div class="pick-row">{{range colors}}<label class="pick color"><input type="radio" name="color" value="{{.}}" {{if eq . $.fColor}}checked{{end}}><span style="background: {{.}}"></span></label>{{end}}</div></div>
+    <label class="field">نوع هدف
+      <select name="goal_type" data-goal><option value="daily" {{if eq (str $f.goal_type) "daily"}}selected{{end}}>روزانه (در روزهای انتخابی)</option><option value="weekly" {{if eq (str $f.goal_type) "weekly"}}selected{{end}}>هفتگی (چند بار در هفته)</option></select>
+    </label>
+    <label class="field" data-goal-show="weekly">هدف هفتگی (بار در هفته) <input type="number" name="goal_count" min="1" max="7" value="{{$f.goal_count}}" dir="ltr"></label>
+    <div class="field span-2" data-goal-show="daily">روزهای انجام
+      <div class="weekday-pick">{{range $i, $name := weekdays}}<label class="chip-check"><input type="checkbox" name="days" value="{{$i}}" {{if index $daySet (str $i)}}checked{{end}}><span>{{$name}}</span></label>{{end}}</div>
+    </div>
+    <label class="field">یادآوری (اختیاری) <input type="time" name="remind_time" value="{{$f.remind_time}}" dir="ltr"></label>
+    <div class="actions span-2"><button class="btn primary">{{if $editing}}ذخیره{{else}}افزودن عادت{{end}}</button>{{if $editing}}<a class="btn" href="/habits">انصراف</a>{{end}}</div>
+  </form>
+</section>
+{{if .habits}}
+<div class="grid habit-grid">
+  {{range .habits}}{{$h := .}}
+  <article class="pcard glass habit" style="--c: {{$h.color}}">
+    <div class="pcard-main">
+      <h3><span class="cat-ico">{{$h.icon}}</span>{{$h.name}}</h3>
+      <p class="muted small">{{if eq (str $h.goal_type) "weekly"}}هدف: {{fa $h.goal_count}} بار در هفته · این هفته {{fa $h.week_count}}{{else}}روزهای: {{$n := len $h.day_list}}{{range $i, $d := $h.day_list}}{{index $.weekdaysList (int $d)}}{{if lt (add $i 1) $n}}،{{end}} {{end}}{{end}}</p>
+      <div class="strip">
+        {{range $h.strip}}{{formOpen $ (printf "habits/%v/toggle" $h.id) "class=\"inline\""}}<input type="hidden" name="date" value="{{.date}}"><button class="dot-day {{if .logged}}on{{end}} {{if not .scheduled}}off{{end}}" title="{{jdate .date}}" aria-label="{{jdate .date}}">{{jday .date}}</button></form>{{end}}
+      </div>
+      <div class="habit-stats"><span title="زنجیره‌ی متوالی">🔥 <b>{{fa $h.streak}}</b> {{$h.streak_unit}}</span><span title="درصد پایبندی">🎯 <b>{{fa $h.adherence}}٪</b></span></div>
+      <p class="cat-actions">
+        {{formOpen $ (printf "habits/%v/toggle" $h.id) "class=\"inline\""}}<input type="hidden" name="date" value="{{$today}}"><button class="btn small {{if not $h.done_today}}primary{{end}}">{{if $h.done_today}}لغو ثبت امروز{{else}}ثبت انجام امروز{{end}}</button></form>
+        <a class="mini" href="{{url "habits" "edit" $h.id}}#habit-form">ویرایش</a>
+      </p>
+    </div>
+    <form method="post" action="/habits/{{$h.id}}/delete" data-confirm="این عادت و سوابقش حذف شود؟">
+      <input type="hidden" name="_csrf" value="{{$.csrf}}">
+      <button class="icon-btn" title="حذف" aria-label="حذف عادت">{{icon "trash" 17}}</button>
+    </form>
+  </article>
+  {{end}}
+</div>
+<section class="card">
+  <div class="page-head row tight"><h2>گزارش پایبندی</h2>
+    <div class="seg"><a class="{{if eq .period 7}}active{{end}}" href="{{url "habits" "period" 7}}">هفتگی</a><a class="{{if eq .period 30}}active{{end}}" href="{{url "habits" "period" 30}}">ماهانه</a></div></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>عادت</th><th>انجام‌شده</th><th>هدف</th><th>پایبندی</th></tr></thead>
+    <tbody>{{range .report}}<tr><td>{{.icon}} {{.name}}</td><td>{{fa .done}}</td><td>{{fa .expected}}</td>
+      <td><div class="bar" style="--c: {{.color}}"><i style="width: {{.pct}}%"></i></div> {{fa .pct}}٪</td></tr>{{end}}</tbody>
+  </table></div>
+</section>
+{{else}}<p class="empty">هنوز عادتی نساخته‌ای. با فرم بالا اولین عادت را بساز؛ مثلاً «مطالعه‌ی روزانه» یا «نوشیدن آب».</p>{{end}}
+{{end}}

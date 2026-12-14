@@ -1,0 +1,86 @@
+{{define "content"}}{{$d := .d}}{{$tf := .prefs.time_format}}
+<section class="hero glass">
+  <div class="hero-text">
+    <p class="eyebrow">{{$d.weekday}} · <span id="clock" data-fmt="{{$tf}}" data-tz="{{.tz}}"></span></p>
+    <h1>{{$d.greeting}}، {{$d.name}}</h1>
+    <p class="lead">{{fa $d.jd}} {{$d.monthName}} {{fa $d.jy}} —
+      {{if eq (int $d.total) 0}}برای امروز وظیفه‌ای ثبت نشده است.
+      {{else if eq (int $d.pct) 100}}همه‌ی وظایف امروز انجام شد. عالی بودی!
+      {{else if gt (int $d.remaining) 0}}{{fa $d.remaining}} وظیفه برای امروز باقی مانده{{if $d.planMinutes}} (حدود {{duration $d.planMinutes}}){{end}}.{{end}}
+    </p>
+  </div>
+  <div class="ring" style="--p: {{$d.pct}}" role="img" aria-label="پیشرفت امروز {{fa $d.pct}} درصد">
+    <span class="ring-num">{{fa $d.pct}}٪</span><small>پیشرفت امروز</small>
+  </div>
+</section>
+
+<section class="stat-grid">
+  <div class="stat glass"><b>{{fa $d.total}}</b><span>وظایف امروز</span></div>
+  <div class="stat glass ok"><b>{{fa $d.done}}</b><span>تکمیل‌شده</span></div>
+  <div class="stat glass"><b>{{fa $d.remaining}}</b><span>باقی‌مانده</span></div>
+  <div class="stat glass {{if $d.overdueCount}}bad{{end}}"><b>{{fa $d.overdueCount}}</b><span>عقب‌افتاده</span></div>
+</section>
+
+<section class="card">{{template "quick_add" (dict "root" $ "categories" $d.categories "due" (jdate $d.today) "category_id" 0 "project_id" 0)}}</section>
+
+<div class="two-col wide-left">
+  <section class="card">
+    <h2>{{icon "calendar" 18}} برنامه‌ی امروز</h2>
+    {{if $d.plan}}
+      <ul class="tasks">{{range $d.plan}}{{template "task_item" (dict "root" $ "t" . "show_today_btn" false "conflict" (index $.cids (str .id)) "show_project" true)}}{{end}}</ul>
+      {{if $.cids}}<p class="hint warn">{{icon "alert" 14}} بعضی وظایف امروز هم‌زمان هستند. <a href="/assistant">دستیار</a> می‌تواند زمان‌بندی را پیشنهاد دهد.</p>{{end}}
+    {{else}}
+      <p class="empty">برای امروز برنامه‌ای نداری. یک وظیفه اضافه کن یا از «بعدی‌ها» کاری را جلو بیاور.</p>
+    {{end}}
+  </section>
+
+  <div class="stack-col">
+    <section class="card">
+      <h2>{{icon "habit" 18}} عادت‌های امروز</h2>
+      {{if $d.habits}}
+        <ul class="habit-mini">
+          {{range $d.habits}}
+            <li style="--c: {{.color}}">
+              {{formOpen $ (printf "habits/%v/toggle" .id)}}<input type="hidden" name="date" value="{{$d.today}}"><button class="check {{if .done_today}}on{{end}}" aria-label="ثبت انجام">{{if .done_today}}{{icon "check" 16}}{{end}}</button></form>
+              <span>{{.icon}} {{.name}}</span>
+              <small class="muted">{{if .streak}}🔥 {{fa .streak}} {{.streak_unit}}{{end}}</small>
+            </li>
+          {{end}}
+        </ul>
+      {{else}}<p class="empty">عادتی برای امروز نیست. <a href="/habits">ساخت عادت</a></p>{{end}}
+    </section>
+    <section class="card">
+      <h2>تکمیل‌شده در ۷ روز اخیر</h2>
+      {{chartBars $d.chartLabels $d.chartSeries " وظیفه" 170}}
+    </section>
+  </div>
+</div>
+
+<div class="two-col">
+  <section class="card">
+    <h2>{{icon "alert" 18}} وظایف مهم (P1 و P2)</h2>
+    {{if $d.important}}<ul class="tasks">{{range $d.important}}{{template "task_item" (dict "root" $ "t" . "show_today_btn" false "conflict" false "show_project" true)}}{{end}}</ul>
+    {{else}}<p class="empty">وظیفه‌ی مهم بازی نداری.</p>{{end}}
+  </section>
+  <section class="card">
+    <h2>{{icon "clock" 18}} فعالیت‌های بعدی</h2>
+    {{if $d.upcoming}}<ul class="tasks">{{range $d.upcoming}}{{template "task_item" (dict "root" $ "t" . "show_today_btn" true "conflict" false "show_project" true)}}{{end}}</ul>
+    {{else}}<p class="empty">وظیفه‌ی آینده‌ای ثبت نشده.</p>{{end}}
+  </section>
+</div>
+
+{{if $d.overdue}}
+<section class="card danger-soft">
+  <h2>{{icon "alert" 18}} عقب‌افتاده‌ها <small class="muted">({{fa $d.overdueCount}})</small></h2>
+  <ul class="tasks">{{range $d.overdue}}{{template "task_item" (dict "root" $ "t" . "show_today_btn" true "conflict" false "show_project" true)}}{{end}}</ul>
+  <p><a href="{{url "tasks" "overdue" 1}}">دیدن همه‌ی عقب‌افتاده‌ها</a></p>
+</section>
+{{end}}
+
+<section class="card">
+  <h2>دسته‌بندی‌ها</h2>
+  <div class="chips-row">
+    {{range $d.categories}}<a class="cat-chip" style="--c: {{.color}}" href="{{url "tasks" "category" .id}}">{{.icon}} {{.name}} <b>{{fa (sub .task_count .done_count)}}</b></a>{{end}}
+  </div>
+</section>
+{{end}}

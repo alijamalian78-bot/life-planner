@@ -1,0 +1,38 @@
+{{define "content"}}{{$form := .form}}{{$editing := .editing}}
+<div class="page-head"><h1>دسته‌بندی‌ها</h1><p>هشت دسته‌ی اصلی آماده است؛ می‌توانی آن‌ها را ویرایش، مرتب یا حذف کنی و دسته‌ی دلخواه بسازی.</p></div>
+<section class="card" id="cat-form">
+  <h2>{{if $editing}}ویرایش دسته‌بندی{{else}}دسته‌بندی جدید{{end}}</h2>
+  {{range .errors}}<div class="flash error">{{.}}</div>{{end}}
+  <form method="post" action="{{.action}}" class="form-grid">
+    <input type="hidden" name="_csrf" value="{{.csrf}}">
+    <label class="field">نام <input name="name" value="{{$form.name}}" maxlength="40" required></label>
+    <label class="field">توضیحات <input name="description" value="{{$form.description}}" maxlength="200"></label>
+    <div class="field">آیکون<div class="pick-row">{{range icons}}<label class="pick"><input type="radio" name="icon" value="{{.}}" {{if eq . (str $form.icon)}}checked{{end}}><span>{{.}}</span></label>{{end}}</div></div>
+    <div class="field">رنگ<div class="pick-row">{{range colors}}<label class="pick color"><input type="radio" name="color" value="{{.}}" {{if eq . $.formColor}}checked{{end}}><span style="background: {{.}}"></span></label>{{end}}</div></div>
+    <div class="actions span-2"><button class="btn primary">{{if $editing}}ذخیره{{else}}افزودن دسته{{end}}</button>{{if $editing}}<a class="btn" href="/categories">انصراف</a>{{end}}</div>
+  </form>
+</section>
+<div class="grid">
+  {{$n := len .categories}}
+  {{range $i, $c := .categories}}{{$total := int $c.task_count}}{{$pct := 0}}{{if gt $total 0}}{{$pct = div (mul $c.done_count 100) $total}}{{end}}
+  <article class="pcard glass cat-card" style="--c: {{$c.color}}">
+    <div class="pcard-main">
+      <h3><span class="cat-ico">{{$c.icon}}</span>{{$c.name}}</h3>
+      {{if $c.description}}<p class="muted small">{{$c.description}}</p>{{end}}
+      <div class="bar"><i style="width: {{$pct}}%"></i></div>
+      <p class="muted">{{fa $total}} وظیفه · {{fa $c.done_count}} تکمیل‌شده</p>
+      <p class="cat-actions">
+        <a class="mini" href="{{url "tasks" "category" $c.id}}">وظایف</a>
+        <a class="mini" href="{{url "categories" "edit" $c.id}}#cat-form">ویرایش</a>
+        {{formOpen $ (printf "categories/%v/move" $c.id) "class=\"inline\""}}<input type="hidden" name="dir" value="up"><button class="mini" {{if eq $i 0}}disabled{{end}} aria-label="بالاتر">▲</button></form>
+        {{formOpen $ (printf "categories/%v/move" $c.id) "class=\"inline\""}}<input type="hidden" name="dir" value="down"><button class="mini" {{if eq (add $i 1) $n}}disabled{{end}} aria-label="پایین‌تر">▼</button></form>
+      </p>
+    </div>
+    <form method="post" action="/categories/{{$c.id}}/delete" data-confirm="این دسته حذف شود؟{{if gt $total 0}} وظایف آن بدون دسته می‌مانند.{{end}}">
+      <input type="hidden" name="_csrf" value="{{$.csrf}}">
+      <button class="icon-btn" title="حذف" aria-label="حذف دسته">{{icon "trash" 17}}</button>
+    </form>
+  </article>
+  {{end}}
+</div>
+{{end}}

@@ -1,0 +1,31 @@
+{{define "content"}}
+<div class="page-head row">
+  <div><h1>یادآوری‌ها</h1><p>فهرست یادآوری‌ها؛ هر یادآوری فقط یک بار ساخته می‌شود و به‌صورت اعلان سیستم نمایش داده می‌شود.</p></div>
+  <div class="row-actions">
+    {{formOpen . "notifications/read-all" "class=\"inline\""}}<button class="btn">همه را خوانده‌شده کن</button></form>
+    {{formOpen . "notifications/clear" "class=\"inline\""}}<button class="btn">پاک کردن خوانده‌شده‌ها</button></form>
+    <a class="btn" href="/settings#notify">{{icon "settings" 16}} تنظیم اعلان‌ها</a>
+  </div>
+</div>
+<section class="card">
+  {{if .items}}
+  <ul class="notes">
+    {{range .items}}{{$k := str .kind}}
+      <li class="note {{if .read_at}}read{{else}}unread{{end}}">
+        <span class="note-ico">{{if eq $k "task"}}⏰{{else if eq $k "overdue"}}⚠️{{else if eq $k "habit"}}🔁{{else}}ℹ️{{end}}</span>
+        <a class="note-body" href="/notifications/{{.id}}/open">
+          <b>{{.title}}</b>{{if .body}}<span>{{.body}}</span>{{end}}
+          <small class="muted">{{if eq $k "task"}}وظیفه{{else if eq $k "overdue"}}عقب‌افتاده{{else if eq $k "habit"}}عادت{{else}}اطلاع{{end}} · {{jdatetime .created_at}}</small>
+        </a>
+        {{if not .read_at}}<span class="dot-new" title="خوانده‌نشده"></span>{{end}}
+      </li>
+    {{end}}
+  </ul>
+  {{else}}<p class="empty">اعلانی نداری. وقتی وظیفه‌ای با یادآوری نزدیک شود یا عقب بیفتد، اینجا می‌بینی.</p>{{end}}
+</section>
+<section class="card">
+  <h2>اعلان سیستم</h2>
+  <p class="muted">یادآوری‌ها به‌صورت اعلان سیستم‌عامل نمایش داده می‌شوند و داخل صفحه‌ی برنامه چیزی پدیدار نمی‌شود. تا وقتی برنامه باز است هر ۶۰ ثانیه بررسی می‌شود.</p>
+  <p><button type="button" class="btn" data-enable-browser-notify>فعال‌سازی اعلان</button> <button type="button" class="btn" data-test-browser-notify>ارسال اعلان آزمایشی</button> <span class="muted small" data-notify-state></span></p>
+</section>
+{{end}}

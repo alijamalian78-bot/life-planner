@@ -1,0 +1,81 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Android SDK + NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125" >> "$GITHUB_ENV"
+
+      - name: Resolve Go modules
+        run: |
+          go mod tidy
+          go get golang.org/x/mobile@latest
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          gomobile init
+
+      - name: Unit tests
+        run: go test ./planner/
+
+      - name: HTTP suite (149 checks)
+        run: |
+          pip install requests
+          go build -o lifeplanner ./cmd/lifeplanner
+          PLANNER_DATA_DIR="$RUNNER_TEMP/data" PORT=5055 ./lifeplanner &
+          sleep 3
+          python tests/http_suite.py http://127.0.0.1:5055
+          kill %1
+
+      - name: Build Go library for Android (AAR)
+        run: gomobile bind -target android -androidapi 26 -o android/app/libs/lifeplanner.aar ./mobile
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build APK
+        run: gradle -p android assembleDebug --no-daemon
+
+      - name: Collect APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk life-planner.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: life-planner-apk
+          path: life-planner.apk
+
+      - name: Publish release "latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest life-planner.apk --title "Life Planner (latest APK)" --notes "Debug-signed APK built by GitHub Actions from commit ${GITHUB_SHA::7}."

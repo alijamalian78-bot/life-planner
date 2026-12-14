@@ -1,0 +1,37 @@
+{{define "content"}}
+<div class="page-head"><a class="back" href="/panel">‹ پنل کاربری</a><h1>پروفایل و امنیت</h1></div>
+<section class="card">
+  <h2>اطلاعات پروفایل</h2>
+  {{range .errors.profile}}<div class="flash error">{{.}}</div>{{end}}
+  <form method="post" action="/profile" class="stack narrow">
+    <input type="hidden" name="_csrf" value="{{.csrf}}">
+    <label class="field">نام کاربری <input name="username" value="{{.v.username}}" dir="ltr" minlength="3" maxlength="30" required autocomplete="username"></label>
+    <label class="field">ایمیل <input name="email" type="email" value="{{.v.email}}" dir="ltr" maxlength="254" required autocomplete="email"></label>
+    <label class="field">نام نمایشی <small>(اختیاری)</small> <input name="full_name" value="{{.v.full_name}}" maxlength="60" autocomplete="name"></label>
+    <div class="field"><label for="p_current">رمز عبور فعلی <small>(فقط هنگام تغییر ایمیل لازم است)</small></label>{{template "password_input" (dict "name" "current_password" "id" "p_current" "autocomplete" "current-password" "required" false "minlength" 0 "maxlength" 1024)}}</div>
+    <div><button class="btn primary">ذخیره‌ی پروفایل</button></div>
+  </form>
+</section>
+<section class="card">
+  <h2>تغییر رمز عبور</h2>
+  {{range .errors.password}}<div class="flash error">{{.}}</div>{{end}}
+  <form method="post" action="/profile/password" class="stack narrow">
+    <input type="hidden" name="_csrf" value="{{.csrf}}">
+    <div class="field"><label for="c_current">رمز عبور فعلی</label>{{template "password_input" (dict "name" "current_password" "id" "c_current" "autocomplete" "current-password" "required" true "minlength" 0 "maxlength" 1024)}}</div>
+    <div class="field"><label for="c_new">رمز عبور جدید</label>{{template "password_input" (dict "name" "new_password" "id" "c_new" "autocomplete" "new-password" "required" true "minlength" 8 "maxlength" .maxPw)}}<small>حداقل ۸ نویسه، شامل حرف و عدد.</small></div>
+    <div class="field"><label for="c_new2">تکرار رمز عبور جدید</label>{{template "password_input" (dict "name" "new_password2" "id" "c_new2" "autocomplete" "new-password" "required" true "minlength" 8 "maxlength" .maxPw)}}</div>
+    <div><button class="btn primary">تغییر رمز عبور</button></div>
+  </form>
+</section>
+<section class="card danger-zone">
+  <h2>حذف حساب</h2>
+  <p class="muted">با حذف حساب، همه‌ی پروژه‌ها، کارها و سوابق تو برای همیشه پاک می‌شود و برگشت‌پذیر نیست.</p>
+  {{range .errors.delete}}<div class="flash error">{{.}}</div>{{end}}
+  <form method="post" action="/profile/delete" class="stack narrow" data-confirm="حساب و همه‌ی اطلاعاتت برای همیشه حذف شود؟">
+    <input type="hidden" name="_csrf" value="{{.csrf}}">
+    <div class="field"><label for="d_current">رمز عبور فعلی</label>{{template "password_input" (dict "name" "current_password" "id" "d_current" "autocomplete" "current-password" "required" true "minlength" 0 "maxlength" 1024)}}</div>
+    <label class="check-row"><input type="checkbox" name="confirm" value="1"> می‌خواهم حسابم را برای همیشه حذف کنم</label>
+    <div><button class="btn danger">حذف حساب</button></div>
+  </form>
+</section>
+{{end}}

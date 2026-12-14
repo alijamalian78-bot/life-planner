@@ -1,0 +1,13 @@
+{{define "content"}}{{$p := .project}}
+<div class="page-head">
+  <a class="back" href="/projects">‹ همه‌ی پروژه‌ها</a>
+  <h1><i class="dot lg" style="background: {{$p.color}}"></i>{{$p.name}}</h1>
+  <div class="bar wide" style="--c: {{$p.color}}"><i style="width: {{.pct}}%"></i></div>
+  <p class="muted">{{fa .done}} از {{fa .counted}} وظیفه تکمیل شده · {{fa .pct}}٪</p>
+</div>
+<section class="card">{{template "quick_add" (dict "root" $ "categories" .categories "due" "" "category_id" 0 "project_id" $p.id)}}</section>
+<section class="card">
+  {{if .tasks}}<ul class="tasks">{{range .tasks}}{{template "task_item" (dict "root" $ "t" . "show_today_btn" false "conflict" false "show_project" false)}}{{end}}</ul>
+  {{else}}<p class="empty">این پروژه هنوز وظیفه‌ای ندارد.</p>{{end}}
+</section>
+{{end}}

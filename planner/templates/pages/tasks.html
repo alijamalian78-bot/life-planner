@@ -1,0 +1,47 @@
+{{define "content"}}{{$f := .f}}{{$res := .res}}
+<div class="page-head row">
+  <div><h1>وظایف</h1><p>{{fa $res.total}} وظیفه{{if .hasFilter}} با فیلتر فعلی{{end}}</p></div>
+  <a class="btn primary" href="/tasks/new">{{icon "plus" 16}} وظیفه‌ی جدید</a>
+</div>
+<section class="card">{{template "quick_add" (dict "root" $ "categories" .categories "due" "" "category_id" $f.category_id "project_id" $f.project_id)}}</section>
+<section class="card">
+  <form method="get" action="/tasks" class="filters">
+    <input type="search" name="q" value="{{$f.q}}" placeholder="جست‌وجو در عنوان و توضیحات…" maxlength="100" class="grow">
+    <select name="category" aria-label="دسته‌بندی" data-autosubmit>
+      <option value="">همه‌ی دسته‌ها</option>
+      {{range .categories}}<option value="{{.id}}" {{if eq (int .id) (int $f.category_id)}}selected{{end}}>{{.icon}} {{.name}}</option>{{end}}
+    </select>
+    <select name="priority" aria-label="اولویت" data-autosubmit>
+      <option value="">همه‌ی اولویت‌ها</option>
+      {{range priorities}}<option value="{{.N}}" {{if eq .N (int $f.priority)}}selected{{end}}>{{.Code}} · {{.Label}}</option>{{end}}
+    </select>
+    <select name="status" aria-label="وضعیت" data-autosubmit>
+      <option value="">همه‌ی وضعیت‌ها</option>
+      <option value="open" {{if eq (str $f.status) "open"}}selected{{end}}>باز (انجام‌نشده + در حال انجام)</option>
+      {{range statuses}}<option value="{{.Key}}" {{if eq .Key (str $f.status)}}selected{{end}}>{{.Label}}</option>{{end}}
+    </select>
+    <select name="project" aria-label="پروژه" data-autosubmit>
+      <option value="">همه‌ی پروژه‌ها</option>
+      {{range .projects}}<option value="{{.id}}" {{if eq (int .id) (int $f.project_id)}}selected{{end}}>{{.name}}</option>{{end}}
+    </select>
+    <select name="sort" aria-label="مرتب‌سازی" data-autosubmit>
+      {{$sort := .sort}}{{range .sorts}}<option value="{{index . 0}}" {{if eq (index . 0) $sort}}selected{{end}}>{{index . 1}}</option>{{end}}
+    </select>
+    <label class="check-row"><input type="checkbox" name="overdue" value="1" {{if $f.overdue}}checked{{end}} data-autosubmit> فقط عقب‌افتاده‌ها</label>
+    <button class="btn">اعمال</button>
+    {{if .hasFilter}}<a class="btn" href="/tasks">پاک کردن فیلترها</a>{{end}}
+  </form>
+  {{if $res.data}}
+    <ul class="tasks">{{range $res.data}}{{template "task_item" (dict "root" $ "t" . "show_today_btn" false "conflict" false "show_project" true)}}{{end}}</ul>
+    {{if gt (int $res.pages) 1}}
+      <nav class="pager" aria-label="صفحه‌بندی">
+        {{if gt (int $res.page) 1}}<a class="btn small" href="{{.prevURL}}">‹ قبلی</a>{{end}}
+        <span class="muted">صفحه‌ی {{fa $res.page}} از {{fa $res.pages}}</span>
+        {{if lt (int $res.page) (int $res.pages)}}<a class="btn small" href="{{.nextURL}}">بعدی ›</a>{{end}}
+      </nav>
+    {{end}}
+  {{else}}
+    <p class="empty">{{if .hasFilter}}وظیفه‌ای با این فیلترها پیدا نشد.{{else}}هنوز وظیفه‌ای نداری. اولین وظیفه را بالا اضافه کن.{{end}}</p>
+  {{end}}
+</section>
+{{end}}

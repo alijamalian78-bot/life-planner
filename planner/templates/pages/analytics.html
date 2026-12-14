@@ -1,0 +1,50 @@
+{{define "delta"}}{{if eq .kind "new"}}<span class="delta up">جدید</span>{{else if eq .kind "same"}}<span class="delta">بدون تغییر</span>{{else if eq .kind "up"}}<span class="delta up">▲ {{fa .abs}}٪</span>{{else}}<span class="delta down">▼ {{fa .abs}}٪</span>{{end}}{{end}}
+{{define "content"}}{{$r := .r}}
+<div class="page-head"><h1>گزارش‌ها و تحلیل عملکرد</h1><p>همه‌ی اعداد از داده‌های خودت در پایگاه‌داده محاسبه می‌شود.</p></div>
+<section class="stat-grid">
+  <div class="stat glass ok"><b>{{fa $r.completed}}</b><span>انجام‌شده</span></div>
+  <div class="stat glass"><b>{{fa $r.open}}</b><span>انجام‌نشده</span></div>
+  <div class="stat glass"><b>{{fa $r.pct}}٪</b><span>درصد تکمیل</span></div>
+  <div class="stat glass"><b>{{with duration $r.minutesTotal}}{{.}}{{else}}—{{end}}</b><span>زمان صرف‌شده</span></div>
+</section>
+<div class="two-col">
+  <section class="card"><h2>وضعیت وظایف</h2>
+    <div class="donut-wrap">{{chartDonut $r.statusSegments (printf "%s٪" (fa $r.pct)) "تکمیل"}}
+      <ul class="legend-list">{{range $r.statusSegments}}<li><i style="background: {{.Color}}"></i>{{.Label}} <b>{{fa .Value}}</b></li>{{end}}</ul></div>
+  </section>
+  <section class="card"><h2>مقایسه‌ی بازه‌ها</h2>
+    <table class="table compare"><thead><tr><th></th><th>این</th><th>قبلی</th><th>تغییر</th></tr></thead><tbody>
+      {{$cw := $r.cmpWeek}}{{$cm := $r.cmpMonth}}
+      <tr><td>تکمیل هفته</td><td>{{fa $cw.done}}</td><td>{{fa $cw.prevDone}}</td><td>{{template "delta" (delta $cw.doneDelta)}}</td></tr>
+      <tr><td>زمان هفته</td><td>{{default "—" (duration $cw.minutes)}}</td><td>{{default "—" (duration $cw.prevMinutes)}}</td><td>{{template "delta" (delta $cw.minutesDelta)}}</td></tr>
+      <tr><td>تکمیل ماه</td><td>{{fa $cm.done}}</td><td>{{fa $cm.prevDone}}</td><td>{{template "delta" (delta $cm.doneDelta)}}</td></tr>
+      <tr><td>زمان ماه</td><td>{{default "—" (duration $cm.minutes)}}</td><td>{{default "—" (duration $cm.prevMinutes)}}</td><td>{{template "delta" (delta $cm.minutesDelta)}}</td></tr>
+    </tbody></table>
+    <p class="muted small">عقب‌افتاده: <b>{{fa $r.overdue}}</b> · لغوشده: <b>{{fa $r.cancelled}}</b>{{if ne (str $r.habitAvg) ""}} · میانگین پایبندی عادت‌ها: <b>{{fa $r.habitAvg}}٪</b>{{end}}</p>
+  </section>
+</div>
+<section class="card"><h2>عملکرد روزانه (۱۴ روز اخیر)</h2>
+  <div class="legend-inline"><span><i style="background: var(--blue)"></i>تکمیل‌شده</span><span><i style="background: var(--muted)"></i>ساخته‌شده</span></div>
+  {{chartBars $r.dailyLabels $r.dailySeries " وظیفه" 200}}
+</section>
+<div class="two-col">
+  <section class="card"><h2>عملکرد هفتگی (۸ هفته)</h2>
+    {{chartBars $r.weeklyLabels $r.weeklySeries " وظیفه" 200}}</section>
+  <section class="card"><h2>عملکرد ماهانه (۶ ماه)</h2>
+    {{chartLine $r.monthlyLabels $r.monthlyValues "var(--accent)" " وظیفه" 180}}</section>
+</div>
+<div class="two-col">
+  <section class="card"><h2>دسته‌بندی‌ها {{if $r.topCategory}}<small class="muted">پرکاربردترین: {{$r.topCategory.icon}} {{$r.topCategory.name}}</small>{{end}}</h2>
+    {{if $r.breakdown}}{{$mx := maxField $r.breakdown "total"}}
+      <ul class="rank-list">{{range $r.breakdown}}
+        <li style="--c: {{.color}}"><span>{{.icon}} {{.name}}</span><div class="bar"><i style="width: {{if $mx}}{{div (mul .total 100) $mx}}{{else}}0{{end}}%"></i></div>
+          <small class="muted">{{fa .done}}/{{fa .total}}{{if .minutes}} · {{duration .minutes}}{{end}}</small></li>{{end}}</ul>
+    {{else}}<p class="empty">هنوز وظیفه‌ای نیست.</p>{{end}}
+  </section>
+  <section class="card"><h2>پیشرفت عادت‌ها</h2>
+    {{if $r.habits}}<ul class="rank-list">{{range $r.habits}}
+      <li style="--c: {{.color}}"><span>{{.icon}} {{.name}}</span><div class="bar"><i style="width: {{.adherence}}%"></i></div><small class="muted">{{fa .adherence}}٪ · 🔥 {{fa .streak}}</small></li>{{end}}</ul>
+    {{else}}<p class="empty">عادتی ثبت نشده. <a href="/habits">ساخت عادت</a></p>{{end}}
+  </section>
+</div>
+{{end}}

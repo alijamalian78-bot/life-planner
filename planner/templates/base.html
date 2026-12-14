@@ -1,0 +1,51 @@
+{{define "base"}}{{$theme := "dark"}}{{if eq .prefs.theme "light"}}{{$theme = "light"}}{{end -}}
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="{{$theme}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="{{$theme}}">
+  <meta name="robots" content="noindex">
+  <title>{{.title}} – برنامه‌ریز زندگی</title>
+  <link rel="stylesheet" href="{{asset "style.css"}}">
+  {{if .accent}}
+  <meta name="theme-color" content="{{.accent}}">
+  <style>:root { --accent: {{.accent}}; --on-accent: {{.on_accent}}; }</style>
+  {{end}}
+</head>
+<body class="{{if .user}}has-nav{{else}}guest{{end}}" {{if .user}}data-poll="{{url "notifications/poll"}}" data-browser-notify="{{if eq .prefs.notify_browser "1"}}1{{else}}0{{end}}"{{end}}>
+  <div class="bg" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div>
+  {{if .user}}
+  {{$name := .user.full_name}}{{if not $name}}{{$name = .user.username}}{{end}}
+  {{$root := .}}
+  <header class="mobilebar">
+    <button type="button" class="icon-btn" data-nav-toggle aria-label="منو" aria-expanded="false">{{icon "menu" 22}}</button>
+    <a class="brand" href="/"><span class="bolt"></span>برنامه‌ریز زندگی</a>
+    <a class="icon-btn bell" href="{{url "notifications"}}" aria-label="یادآوری‌ها">{{icon "bell" 22}}<span class="badge" data-unread {{if not .unread}}hidden{{end}}>{{fa .unread}}</span></a>
+  </header>
+  <div class="scrim" data-nav-close hidden></div>
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="/"><span class="bolt"></span>برنامه‌ریز زندگی</a>
+    <a class="me {{if eq .active "account"}}active{{end}}" href="{{url "panel"}}" title="پنل کاربری">
+      {{if .user.avatar}}<img class="avatar img" src="{{url "avatar"}}?v={{.user.avatar}}" alt="">{{else}}<span class="avatar">{{upper (first 1 $name)}}</span>{{end}}
+      <span class="me-text"><b>{{$name}}</b><small dir="ltr">@{{.user.username}}</small></span>
+    </a>
+    <a class="btn primary block add-task" href="{{url "tasks/new"}}">{{icon "plus" 18}} وظیفه‌ی جدید</a>
+    <nav aria-label="منوی اصلی">
+      {{range (list (list "dashboard" "" "داشبورد" "home") (list "tasks" "tasks" "وظایف" "tasks") (list "calendar" "calendar" "تقویم" "calendar") (list "habits" "habits" "عادت‌ها" "habit") (list "projects" "projects" "پروژه‌ها" "folder") (list "categories" "categories" "دسته‌بندی‌ها" "tag"))}}
+      <a href="{{url (index . 1)}}" class="{{if eq (index . 0) $root.active}}active{{end}}">{{icon (index . 3)}}<span>{{index . 2}}</span></a>{{end}}
+      <hr>
+      {{range (list (list "analytics" "analytics" "گزارش‌ها" "chart") (list "finance" "finance" "مدیریت مالی" "wallet") (list "assistant" "assistant" "دستیار هوشمند" "sparkle") (list "notifications" "notifications" "یادآوری‌ها" "bell") (list "settings" "settings" "تنظیمات" "settings"))}}
+      <a href="{{url (index . 1)}}" class="{{if eq (index . 0) $root.active}}active{{end}}">{{icon (index . 3)}}<span>{{index . 2}}</span>{{if eq (index . 0) "notifications"}}<span class="badge" data-unread {{if not $root.unread}}hidden{{end}}>{{fa $root.unread}}</span>{{end}}</a>{{end}}
+    </nav>
+    {{formOpen . "logout" "class=\"logout\""}}<button class="btn block">{{icon "logout" 18}} خروج از حساب</button></form>
+  </aside>
+  {{end}}
+  <main class="main"><div class="wrap">
+    {{range .flashes}}<div class="flash {{index . 0}}">{{index . 1}}</div>{{end}}
+    {{template "content" .}}
+  </div></main>
+  <script src="{{asset "app.js"}}"></script>
+</body>
+</html>
+{{end}}

@@ -1,0 +1,8 @@
+{{define "content"}}
+<section class="card center">
+  <h1>{{.status}}</h1>
+  <p>{{.message}}</p>
+  {{if .request_id}}<p class="muted small" dir="ltr">کد پیگیری: {{.request_id}}</p>{{end}}
+  <p><a class="btn primary" href="/">بازگشت به صفحه‌ی اصلی</a></p>
+</section>
+{{end}}

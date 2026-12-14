@@ -1,0 +1,67 @@
+{{/* Shared partials. Call with: {{template "name" (dict "root" $ ...)}} — root is the page data. */}}
+
+{{define "category_tag"}}{{if .category_name}}<span class="tag" style="--c: {{.category_color}}">{{.category_icon}} {{.category_name}}</span>{{end}}{{end}}
+{{define "priority_tag"}}{{$x := prio .}}<span class="tag prio" style="--c: {{$x.Color}}" title="{{$x.Label}}">{{$x.Code}}</span>{{end}}
+{{define "status_tag"}}{{$x := status .}}<span class="tag" style="--c: {{$x.Color}}">{{$x.Label}}</span>{{end}}
+{{define "project_tag"}}{{if .project_name}}<a class="tag proj" href="/projects/{{.project_id}}" style="--c: {{.project_color}}">{{.project_name}}</a>{{end}}{{end}}
+
+{{/* args: name id autocomplete required(bool) minlength maxlength */}}
+{{define "password_input"}}<span class="pw-wrap">
+  <input type="password" name="{{.name}}" id="{{.id}}" dir="ltr" autocomplete="{{.autocomplete}}" {{if .required}}required{{end}} {{if .minlength}}minlength="{{.minlength}}"{{end}} {{if .maxlength}}maxlength="{{.maxlength}}"{{end}}>
+  <button type="button" class="pw-toggle" aria-pressed="false" aria-label="نمایش رمز عبور" title="نمایش رمز عبور" aria-controls="{{.id}}" hidden>
+    <svg class="pw-icon pw-show" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+    <svg class="pw-icon pw-hide" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-6.4 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.9 10.9 0 0 1 12 4c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12A3 3 0 1 1 9.88 9.88"/><path d="M1 1l22 22"/></svg>
+  </button>
+</span>{{end}}
+
+{{/* args: root categories due category_id project_id */}}
+{{define "quick_add"}}{{$r := .root}}
+<form method="post" action="/tasks" class="task-form">
+  <input type="hidden" name="_csrf" value="{{$r.csrf}}">
+  <input type="hidden" name="next" value="{{$r.uri}}">
+  <input type="hidden" name="full" value="0">
+  {{if .project_id}}<input type="hidden" name="project_id" value="{{.project_id}}">{{end}}
+  <input name="title" class="grow" placeholder="وظیفه‌ی جدید…" maxlength="200" required>
+  <select name="category_id" aria-label="دسته‌بندی">
+    <option value="">بدون دسته</option>
+    {{$cid := int .category_id}}{{range .categories}}<option value="{{.id}}" {{if eq (int .id) $cid}}selected{{end}}>{{.icon}} {{.name}}</option>{{end}}
+  </select>
+  <select name="priority" aria-label="اولویت">
+    {{range priorities}}<option value="{{.N}}" {{if eq .N 3}}selected{{end}}>{{.Code}} · {{.Label}}</option>{{end}}
+  </select>
+  <div class="date-wrap">
+    <input name="due" class="date" value="{{.due}}" placeholder="سررسید: ۱۴۰۵/۰۸/۱۵" inputmode="numeric" dir="ltr" autocomplete="off">
+    <button type="button" class="mini" data-set="{{jdate $r.today}}">امروز</button>
+    <button type="button" class="mini" data-set="{{jdate (addDays $r.today 1)}}">فردا</button>
+  </div>
+  <button class="btn primary">{{icon "plus" 16}} افزودن</button>
+  <a class="mini" href="/tasks/new" title="فرم کامل">فرم کامل</a>
+</form>{{end}}
+
+{{/* args: root t show_today_btn conflict show_project  (today comes from root.today) */}}
+{{define "task_item"}}{{$r := .root}}{{$t := .t}}{{$today := $r.today}}
+{{$st := str $t.status}}{{$done := eq $st "completed"}}{{$open := or (eq $st "todo") (eq $st "in_progress")}}
+{{$due := str $t.due_date}}{{$overdue := and $open (ne $due "") (lt $due $today)}}
+<li class="task {{if $done}}done{{end}} {{if eq $st "cancelled"}}cancelled{{end}} {{if .conflict}}conflict{{end}}" style="--p: {{(prio $t.priority).Color}}">
+  {{formOpen $r (printf "tasks/%v/toggle" $t.id)}}<button class="check" aria-label="{{if $done}}بازگرداندن{{else}}تکمیل{{end}} وظیفه" title="{{if $done}}بازگرداندن{{else}}تکمیل{{end}}">{{if $done}}{{icon "check" 16}}{{end}}</button></form>
+  <div class="task-body">
+    <a class="title" href="/tasks/{{$t.id}}/edit">{{$t.title}}</a>
+    <span class="meta">
+      {{template "priority_tag" $t.priority}}
+      {{if and (ne $st "todo") (ne $st "completed")}}{{template "status_tag" $st}}{{end}}
+      {{template "category_tag" $t}}
+      {{if .show_project}}{{template "project_tag" $t}}{{end}}
+      {{if $due}}<span class="due {{if $overdue}}overdue{{end}}">{{icon "calendar" 13}} {{if eq $due $today}}امروز{{else}}{{jdate $due}}{{end}}</span>{{end}}
+      {{if $t.start_time}}<span class="due {{if .conflict}}overdue{{end}}">{{icon "clock" 13}} {{clock $t.start_time $r.prefs.time_format}}{{if $t.duration_min}} · {{duration $t.duration_min}}{{end}}</span>{{end}}
+      {{if ne (str $t.repeat_type) "none"}}<span class="due" title="وظیفه‌ی تکرارشونده">{{icon "repeat" 13}}</span>{{end}}
+      {{if .conflict}}<span class="tag" style="--c:#ff6b81">تداخل زمانی</span>{{end}}
+    </span>
+    {{if and (gt (int $t.progress) 0) (not $done)}}<span class="bar mini-bar"><i style="width: {{$t.progress}}%"></i></span>{{end}}
+  </div>
+  {{if and .show_today_btn $open (ne $due $today)}}
+    {{formOpen $r (printf "tasks/%v/today" $t.id)}}<button class="mini" title="برای امروز برنامه‌ریزی کن">امروز</button></form>
+  {{end}}
+  {{formOpen $r (printf "tasks/%v/status" $t.id)}}<select name="status" class="status-select" data-autosubmit aria-label="وضعیت">{{range statuses}}<option value="{{.Key}}" {{if eq .Key $st}}selected{{end}}>{{.Label}}</option>{{end}}</select><noscript><button class="mini">ثبت</button></noscript></form>
+  <a class="icon-btn" href="/tasks/{{$t.id}}/edit" title="ویرایش" aria-label="ویرایش">{{icon "edit" 17}}</a>
+  {{formOpen $r (printf "tasks/%v/delete" $t.id) "data-confirm=\"این وظیفه حذف شود؟\""}}<button class="icon-btn" title="حذف" aria-label="حذف وظیفه">{{icon "trash" 17}}</button></form>
+</li>{{end}}

@@ -1,0 +1,27 @@
+{{define "content"}}
+<div class="page-head"><h1>پروژه‌ها</h1><p>هر پروژه وظایف خودش را دارد؛ وارد پروژه شو تا پیشرفتش را ببینی.</p></div>
+<section class="card">
+  <form method="post" action="/projects" class="inline-form">
+    <input type="hidden" name="_csrf" value="{{.csrf}}">
+    <input name="name" placeholder="نام پروژه‌ی جدید…" maxlength="60" required>
+    <button class="btn primary">{{icon "plus" 16}} ساخت پروژه</button>
+  </form>
+</section>
+{{if .projects}}
+<div class="grid">
+  {{range .projects}}{{$pct := 0}}{{if gt (int .total) 0}}{{$pct = div (mul .done 100) .total}}{{end}}
+  <article class="pcard glass" style="--c: {{.color}}">
+    <a class="pcard-main" href="/projects/{{.id}}">
+      <h3><i class="dot" style="background: {{.color}}"></i>{{.name}}</h3>
+      <div class="bar"><i style="width: {{$pct}}%"></i></div>
+      <p class="muted">{{fa .done}} از {{fa .total}} وظیفه تکمیل شده · {{fa $pct}}٪</p>
+    </a>
+    <form method="post" action="/projects/{{.id}}/delete" data-confirm="این پروژه و همه‌ی وظایفش حذف شود؟">
+      <input type="hidden" name="_csrf" value="{{$.csrf}}">
+      <button class="icon-btn" title="حذف پروژه" aria-label="حذف پروژه">{{icon "trash" 17}}</button>
+    </form>
+  </article>
+  {{end}}
+</div>
+{{else}}<p class="empty">هنوز پروژه‌ای نساخته‌ای. اولین پروژه را بالا بساز.</p>{{end}}
+{{end}}

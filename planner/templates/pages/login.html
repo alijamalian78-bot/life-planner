@@ -1,0 +1,17 @@
+{{define "content"}}
+<div class="auth"><section class="card auth-card">
+  <h1>ورود به حساب</h1>
+  <p class="muted">برای دیدن کارها و پروژه‌هایت وارد شو.</p>
+  {{range .errors}}<div class="flash error">{{.}}</div>{{end}}
+  <form method="post" action="/login" class="stack">
+    <input type="hidden" name="_csrf" value="{{.csrf}}">
+    <input type="hidden" name="next" value="{{.next}}">
+    <label class="field">نام کاربری یا ایمیل
+      <input name="login" value="{{.login}}" dir="ltr" maxlength="254" required autocomplete="username" autofocus>
+    </label>
+    <div class="field"><label for="password">رمز عبور</label>{{template "password_input" (dict "name" "password" "id" "password" "autocomplete" "current-password" "required" true "minlength" 0 "maxlength" 1024)}}</div>
+    <button class="btn primary big block">ورود</button>
+  </form>
+  <p class="auth-alt">حساب نداری؟ <a href="/register">ثبت‌نام کن</a></p>
+</section></div>
+{{end}}

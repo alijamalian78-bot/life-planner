@@ -1,0 +1,87 @@
+{{define "content"}}{{$f := .f}}{{$type := .type}}{{$totalExp := max 1 $f.expense}}
+<div class="page-head row">
+  <div><h1>مدیریت مالی</h1><p>درآمد، هزینه و بودجه‌ی ماهانه؛ فقط برای حساب خودت.</p></div>
+  <div class="month-nav"><a class="btn" href="{{url "finance" "m" $f.next}}">‹</a><b>{{$f.monthName}} {{fa $f.year}}</b><a class="btn" href="{{url "finance" "m" $f.prev}}">›</a></div>
+</div>
+<section class="stat-grid">
+  <div class="stat glass ok"><b class="sm">{{money $f.income}}</b><span>درآمد این ماه</span></div>
+  <div class="stat glass bad"><b class="sm">{{money $f.expense}}</b><span>هزینه‌ی این ماه</span></div>
+  <div class="stat glass"><b class="sm {{if lt $f.net 0}}neg{{end}}">{{if lt $f.net 0}}−{{end}}{{money (abs $f.net)}}</b><span>تراز ماه</span></div>
+  <div class="stat glass"><b class="sm {{if lt $f.balance 0}}neg{{end}}">{{if lt $f.balance 0}}−{{end}}{{money (abs $f.balance)}}</b><span>موجودی محاسباتی (کل)</span></div>
+</section>
+<section class="card"><h2>ثبت تراکنش</h2>
+  <form method="post" action="/finance/transactions" class="task-form tx-form">
+    <input type="hidden" name="_csrf" value="{{.csrf}}"><input type="hidden" name="next" value="{{.uri}}">
+    <select name="type" aria-label="نوع" data-tx-type><option value="expense">هزینه</option><option value="income">درآمد</option></select>
+    <input name="amount" class="amount" placeholder="مبلغ (تومان)" inputmode="numeric" dir="ltr" required autocomplete="off">
+    <select name="category_id" aria-label="دسته" data-tx-cat><option value="">بدون دسته</option>
+      {{range $f.categories}}<option value="{{.id}}" data-type="{{.type}}">{{.name}}</option>{{end}}</select>
+    <input name="date" value="{{jdate .today}}" placeholder="تاریخ" inputmode="numeric" dir="ltr" aria-label="تاریخ" autocomplete="off">
+    <input name="note" class="grow" placeholder="توضیح (اختیاری)" maxlength="200">
+    <button class="btn primary">{{icon "plus" 16}} ثبت</button>
+  </form>
+</section>
+<div class="two-col">
+  <section class="card"><h2>هزینه‌ها بر اساس دسته</h2>
+    {{if $f.byCategory}}
+      <div class="donut-wrap">{{finDonut $f.byCategory (fa (len $f.byCategory)) "دسته"}}
+        <ul class="legend-list">{{range $f.byCategory}}<li><i style="background: {{.color}}"></i>{{.name}} <b>{{fa (pct .total $totalExp)}}٪</b> <small class="muted">{{money .total}}</small></li>{{end}}</ul></div>
+    {{else}}<p class="empty">هزینه‌ای در این ماه ثبت نشده.</p>{{end}}
+  </section>
+  <section class="card"><h2>درآمد و هزینه (۶ ماه اخیر)</h2>
+    <div class="legend-inline"><span><i style="background: var(--ok)"></i>درآمد</span><span><i style="background: var(--danger)"></i>هزینه</span></div>
+    {{finTrend $f.trend}}
+    <p class="muted small">واحد نمودار: هزار تومان</p>
+  </section>
+</div>
+<section class="card"><h2>بودجه‌ی این ماه</h2>
+  {{if $f.budgets}}<ul class="rank-list budget-list">
+    {{range $f.budgets}}{{$over := gt (int .pct) 100}}
+      <li style="--c: {{if $over}}#ff6b81{{else}}{{.category_color}}{{end}}"><span>{{.category_name}}</span>
+        <div class="bar"><i style="width: {{min 100 .pct}}%"></i></div>
+        <small class="{{if $over}}neg{{else}}muted{{end}}">{{money .spent}} از {{money .amount}} ({{fa .pct}}٪)</small>
+        {{formOpen $ (printf "finance/budgets/%v/delete" .id) "class=\"inline\""}}<button class="icon-btn" aria-label="حذف بودجه">{{icon "trash" 15}}</button></form>
+      </li>{{end}}</ul>
+  {{else}}<p class="empty">بودجه‌ای برای این ماه تعیین نشده.</p>{{end}}
+  <form method="post" action="/finance/budgets" class="inline-form">
+    <input type="hidden" name="_csrf" value="{{.csrf}}"><input type="hidden" name="next" value="{{.uri}}"><input type="hidden" name="month" value="{{$f.month}}">
+    <select name="category_id" aria-label="دسته‌ی هزینه" required>{{range (where $f.categories "type" "expense")}}<option value="{{.id}}">{{.name}}</option>{{end}}</select>
+    <input name="amount" placeholder="سقف بودجه (تومان)" inputmode="numeric" dir="ltr" required autocomplete="off">
+    <button class="btn">تعیین بودجه</button>
+  </form>
+</section>
+<section class="card">
+  <div class="page-head row tight"><h2>تراکنش‌ها <small class="muted">({{fa $f.total}})</small></h2>
+    <div class="seg">
+      <a class="{{if not $type}}active{{end}}" href="{{url "finance" "m" $f.month}}">همه</a>
+      <a class="{{if eq $type "income"}}active{{end}}" href="{{url "finance" "m" $f.month "type" "income"}}">درآمد</a>
+      <a class="{{if eq $type "expense"}}active{{end}}" href="{{url "finance" "m" $f.month "type" "expense"}}">هزینه</a></div></div>
+  {{if $f.transactions}}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>تاریخ</th><th>دسته</th><th>توضیح</th><th>مبلغ</th><th></th></tr></thead>
+      <tbody>{{range $f.transactions}}<tr>
+        <td>{{jdate .tx_date}}</td>
+        <td>{{if .category_name}}<span class="tag" style="--c: {{.category_color}}">{{.category_name}}</span>{{else}}—{{end}}</td>
+        <td>{{.note}}</td>
+        <td class="{{if eq (str .type) "income"}}pos{{else}}neg{{end}}">{{if eq (str .type) "income"}}+{{else}}−{{end}}{{money .amount}}</td>
+        <td>{{formOpen $ (printf "finance/transactions/%v/delete" .id) "class=\"inline\" data-confirm=\"این تراکنش حذف شود؟\""}}<button class="icon-btn" aria-label="حذف تراکنش">{{icon "trash" 16}}</button></form></td>
+      </tr>{{end}}</tbody></table></div>
+    {{if gt $f.pages 1}}<nav class="pager">
+      {{if gt $f.page 1}}<a class="btn small" href="{{url "finance" "page" (sub $f.page 1) "m" $f.month "type" $type}}">‹ قبلی</a>{{end}}
+      <span class="muted">صفحه‌ی {{fa $f.page}} از {{fa $f.pages}}</span>
+      {{if lt $f.page $f.pages}}<a class="btn small" href="{{url "finance" "page" (add $f.page 1) "m" $f.month "type" $type}}">بعدی ›</a>{{end}}</nav>{{end}}
+  {{else}}<p class="empty">تراکنشی در این ماه ثبت نشده.</p>{{end}}
+</section>
+<section class="card"><h2>دسته‌بندی‌های مالی</h2>
+  <div class="chips-row">{{range $f.categories}}
+    <span class="cat-chip" style="--c: {{.color}}">{{.name}} <small>{{if eq (str .type) "income"}}درآمد{{else}}هزینه{{end}}</small>
+      {{formOpen $ (printf "finance/categories/%v/delete" .id) "class=\"inline\" data-confirm=\"این دسته حذف شود؟ تراکنش‌های آن بدون دسته می‌مانند.\""}}<button class="icon-btn" aria-label="حذف دسته">×</button></form></span>{{end}}</div>
+  <form method="post" action="/finance/categories" class="inline-form">
+    <input type="hidden" name="_csrf" value="{{.csrf}}"><input type="hidden" name="next" value="{{.uri}}">
+    <input name="name" placeholder="نام دسته‌ی جدید" maxlength="40" required>
+    <select name="type" aria-label="نوع"><option value="expense">هزینه</option><option value="income">درآمد</option></select>
+    <select name="color" aria-label="رنگ">{{range colors}}<option value="{{.}}" style="background: {{.}}">{{.}}</option>{{end}}</select>
+    <button class="btn">افزودن دسته</button>
+  </form>
+</section>
+{{end}}
